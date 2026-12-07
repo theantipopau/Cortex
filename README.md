@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/theantipopau/Cortex/releases/latest"><img src="https://img.shields.io/github/v/release/theantipopau/Cortex?label=download&color=a78bfa" alt="Latest release"></a>
+  <a href="https://github.com/theantipopau/Cortex/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Windows-a78bfa" alt="Download for Windows"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-5eead4" alt="Windows 10 or 11">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-8b93a3" alt="MIT licence"></a>
 </p>
