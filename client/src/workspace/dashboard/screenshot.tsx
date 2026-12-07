@@ -259,7 +259,7 @@ const terminals = [{
     <div className="fixture-prompt">C:\AI_app&gt; <i /></div>
   </div>,
 }];
-const titlebar = <header style={{ gridArea: "title", display: "flex", alignItems: "center", gap: 9, paddingLeft: 2, borderBottom: "1px solid var(--dash-line)", color: "var(--dash-dim)", font: "700 11px var(--dash-mono)" }}><CortexWordmark size={16} /><span style={{ color: "var(--dash-text)" }}>SOUTHERNSPEAR</span><span style={{ marginLeft: "auto", fontSize: 11 }}>OVERLAY / DASHBOARD</span></header>;
+const titlebar = <header style={{ gridArea: "title", display: "flex", alignItems: "center", gap: 9, paddingLeft: 2, borderBottom: "1px solid var(--dash-line)", color: "var(--dash-dim)", font: "700 11px var(--dash-mono)" }}><CortexWordmark size={16} /><span style={{ color: "var(--dash-text)" }}>SAMPLE PROJECT</span><span style={{ marginLeft: "auto", fontSize: 11 }}>OVERLAY / DASHBOARD</span></header>;
 function advance<T>(values: T[], next: T, cap = HISTORY_LENGTH): T[] {
   return [...values.slice(-(cap - 1)), next];
 }
