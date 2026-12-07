@@ -1,0 +1,3 @@
+{"type":"assistant.message","data":{"content":"ok","model":"gpt-6-luna","toolRequests":[]}}
+{"type":"session.usage_checkpoint","data":{"accountingSnapshot":{"tokenDetails":{"input":{"tokenCount":3},"cache_read":{"tokenCount":0},"cache_write":{"tokenCount":18470},"output":{"tokenCount":5}},"totalNanoAiu":208039500}}}
+{"type":"result","data":{"exitCode":0,"usage":{"premiumRequests":1,"totalApiDurationMs":1735}}}

@@ -1,0 +1,63 @@
+{
+  "recentProjects": [
+    "E:\\Alpha",
+    "E:\\Beta"
+  ],
+  "workspace": {
+    "tabs": [
+      {
+        "id": "t1",
+        "projectPath": "E:\\Alpha",
+        "spaceId": "s1"
+      },
+      {
+        "id": "t2",
+        "projectPath": "E:\\Alpha",
+        "spaceId": "s1"
+      },
+      {
+        "id": "t3",
+        "projectPath": "E:\\Beta",
+        "spaceId": "s2"
+      }
+    ],
+    "activeId": "t1",
+    "windows": [],
+    "spaces": [
+      {
+        "id": "s1",
+        "projectPath": "E:\\Alpha",
+        "activeId": "t1",
+        "name": "Alpha"
+      },
+      {
+        "id": "s2",
+        "projectPath": "E:\\Beta",
+        "activeId": "t3",
+        "name": "Beta"
+      }
+    ],
+    "activeSpaceId": "s1"
+  },
+  "projects": {
+    "E:\\Alpha": {
+      "id": "p-alpha",
+      "name": "Alpha",
+      "location": "E:\\Alpha",
+      "sources": []
+    },
+    "E:\\Beta": {
+      "id": "p-beta",
+      "name": "Beta",
+      "location": "E:\\Beta",
+      "sources": []
+    },
+    "C:\\fake\\no-folder": {
+      "id": "p-nf",
+      "name": "No folder",
+      "location": "C:\\fake\\no-folder",
+      "noFolder": true,
+      "sources": []
+    }
+  }
+}

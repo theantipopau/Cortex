@@ -1,0 +1,2 @@
+{"event":"step_update","step_update":{"step_type":"run_command","state":"ERROR","tool_info":{"error":{"message":"permission check failed: user denied permission to run command"}}}}
+{"event":"result","result":{"status":"SUCCESS","response":""}}

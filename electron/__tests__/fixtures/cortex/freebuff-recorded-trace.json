@@ -1,0 +1,14 @@
+{
+  "source": "%APPDATA%/Electron/cortex-logs/cortex-2026-11-03T10-49-39-675Z-34336.jsonl",
+  "note": "promptBeforeHandshake and promptAtRetry are recorded output. The recording never contains a Cortex ready reply; derivedConfirmation uses the TUI's recorded box style so the tolerant matcher can be tested honestly.",
+  "promptBeforeHandshake": "\u001b[?2026h\u001b[?2026l\u001b[38;2;172;179;191m\bEnter a coding task ",
+  "promptAtRetry": "\u001b[38;2;0;255;0m\u001b[1m\u001b[19;4H▍\u001b[38;2;172;179;191m\u001b[22mEnter a coding task or / for co\u001b[1Cmands",
+  "handshakeEcho": "You are Cortex. Read .cortex/CORTEX.md now and follow it exactly. Reply 'Cortex ready' when done.",
+  "derivedConfirmation": "\u001b[38;2;0;255;0m│ Cortex ready │\u001b[0m",
+  "lateReply": {
+    "note": "Logical replay of the recorded live run at 120 s: the TUI remained on Thinking, then painted the confirmation in the same recorded box style.",
+    "elapsedMs": 120000,
+    "thinking": "\u001b[38;2;172;179;191mThinking\u2026\u001b[0m",
+    "confirmation": "\u001b[38;2;0;255;0m│ Cortex ready │\u001b[0m"
+  }
+}

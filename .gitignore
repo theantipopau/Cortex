@@ -1,0 +1,62 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Secrets, keys and personal app data: never commit these
+.env
+.env.*
+*-key.json
+*secrets*.json
+*credentials*.json
+*.pem
+*.pfx
+*.key
+home-assistant.json
+gemini.json
+phone.json
+phone-push.json
+ha-tools.json
+profile.json
+projects.json
+job-journal.json
+delegate-journal.json
+cortex-logs/
+data/
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# Local agent and project state
+.agents/
+.cortex/
+.claude/
+.claude-plugin/
+.superpowers/
+.worktrees/
+CORTEX.md
+
+# Private working notes, plans and captures
+/NOTES*.md
+/docs/superpowers/
+/docs/audit/
+/docs/screenshots/
+/restart.ps1
+/client/README.md
+
+# Sound packs keep their own licences
+/voice/
+
+# Not used by this app
+.dockerignore
+
+# Editors and OS
+.vscode/
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
+__pycache__/

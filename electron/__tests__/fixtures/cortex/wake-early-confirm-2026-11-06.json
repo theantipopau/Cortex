@@ -1,0 +1,63 @@
+{
+  "note": "Scrubbed excerpt of the 2.7.0 live trace (Electron/cortex-logs/cortex-2026-11-06T07-43-53-053Z-3916.jsonl). The wake text was written at 07:50:05.934Z and a busy screen repaint arrived 42 ms later. The engine recorded the wake as delivered at 07:50:05.976Z, before the split submitter's scheduled Enter, so the Enter timer was cancelled. The next Enter is the manual one at 07:52:16.134Z. Paths are removed; ANSI output is omitted. The screen object is reconstructed from the recorded busy state and the typed composer draft.",
+  "appVersion": "2.7.0",
+  "engine": "freebuff",
+  "task": {
+    "id": "tsk_52f45bd92742",
+    "title": "Summarise README.md in three bullets"
+  },
+  "jobs": [
+    {
+      "id": "72e57433",
+      "worker": "freebuff",
+      "mode": "read",
+      "state": "done",
+      "endedAt": "2026-11-06T07:50:05.525Z",
+      "summary": "Read README.md at the repository root and summarised it in exactly three bullets covering its purpose, its main contents/structure, and what it tells a reader to do. Read-only: no files changed, no builds or git writes.",
+      "changedFiles": []
+    }
+  ],
+  "wakeText": "[cortex] job 72e57433 (freebuff) done: Read README.md at the repository root and summarised it in exactly three bullets covering its purpose, its main contents/structure, and what it tells a reader to do. Read-only: no . Call job_result for details and continue.",
+  "events": [
+    {
+      "ts": "2026-11-06T07:50:05.532Z",
+      "kind": "wake",
+      "state": "queued",
+      "job": "72e57433"
+    },
+    {
+      "ts": "2026-11-06T07:50:05.532Z",
+      "kind": "wake",
+      "state": "submitted",
+      "jobs": ["72e57433"],
+      "attempt": 1
+    },
+    {
+      "ts": "2026-11-06T07:50:05.934Z",
+      "kind": "input",
+      "data": "[cortex] job 72e57433 (freebuff) done: Read README.md at the repository root and summarised it in exactly three bullets covering its purpose, its main contents/structure, and what it tells a reader to do. Read-only: no . Call job_result for details and continue."
+    },
+    {
+      "ts": "2026-11-06T07:50:05.976Z",
+      "kind": "screen",
+      "derived": true,
+      "busy": true,
+      "idle": false,
+      "empty": false,
+      "composer": "[cortex] job 72e57433 (freebuff) done: Read README.md at the repository root and summarised it in exactly three bullets covering its purpose, its main contents/structure, and what it tells a reader to do. Read-only: no . Call job_result for details and continue.\n  Add to the current task (/ for commands)"
+    },
+    {
+      "ts": "2026-11-06T07:50:05.976Z",
+      "kind": "wake",
+      "state": "delivered",
+      "jobs": ["72e57433"],
+      "note": "Recorded before any Enter; this is the bug."
+    },
+    {
+      "ts": "2026-11-06T07:52:16.134Z",
+      "kind": "input",
+      "data": "\r",
+      "manual": true
+    }
+  ]
+}

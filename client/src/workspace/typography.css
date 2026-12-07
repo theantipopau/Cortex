@@ -1,0 +1,28 @@
+/*
+ * Cortex typography scale. The families (--font-display Sora, --font-ui Inter,
+ * --font-mono Geist Mono) live in ../brand.css; JetBrains Mono stays the
+ * terminal face. Every entry bundles its fonts locally; nothing is fetched.
+ */
+@import "../brand.css";
+:root {
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-body: 14px;
+  --text-subtitle: 16px;
+  --text-title: 20px;
+  --text-display: 28px;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* Existing component aliases resolve to the same two families. */
+  --dash-sans: var(--font-ui);
+  --dash-mono: var(--font-mono);
+  --sans: var(--font-ui);
+  --mono: var(--font-mono);
+}
+
+/* Sora is the display face: headings, the wordmark, names. */
+h1, h2, h3, .ws-tb-name { font-family: var(--font-display); }
+.cortex-wordmark { display: inline-flex; align-items: center; gap: .55em; font: 700 1em var(--font-display); letter-spacing: .15em; color: var(--c-text); }

@@ -1,0 +1,189 @@
+{
+  "updated": "2026-11-09",
+  "note": "Heuristic routing guidance for Cortex, not benchmark data. Verify model behaviour from real job outcomes before making broad claims.",
+  "models": [
+    {
+      "name": "MiMo v2.6 Flash Fast",
+      "short": "MiMo Flash",
+      "bestFor": [
+        "quick reads",
+        "short diff reviews",
+        "cheap bulk checks"
+      ],
+      "avoidFor": [
+        "complex multi-file edits"
+      ],
+      "edit": "unverified",
+      "cost": "low",
+      "dailyLimit": null,
+      "selectable": true,
+      "defaultFor": [],
+      "note": "Fast and cheap; review its work before accepting edits."
+    },
+    {
+      "name": "MiMo 2.6 Pro",
+      "short": "MiMo Pro",
+      "bestFor": [
+        "strong code edits",
+        "multi-file changes",
+        "hard implementation"
+      ],
+      "avoidFor": [
+        "cheap bulk reads"
+      ],
+      "edit": "strong",
+      "cost": "standard",
+      "dailyLimit": null,
+      "selectable": true,
+      "defaultFor": [],
+      "note": "Escalation: use after a DeepSeek attempt failed or was rejected on the same task."
+    },
+    {
+      "name": "GLM 5.3 Flash",
+      "short": "GLM Flash",
+      "bestFor": [
+        "cheap reads",
+        "summaries",
+        "scans",
+        "short diff reviews"
+      ],
+      "avoidFor": [
+        "complex edits",
+        "high-risk design work"
+      ],
+      "edit": "unverified",
+      "cost": "low",
+      "dailyLimit": null,
+      "selectable": true,
+      "defaultFor": [],
+      "note": "Cheaper per hour: use for long read-only batches only when Freebuff hours run short."
+    },
+    {
+      "name": "DeepSeek V4.1 Flash",
+      "short": "DeepSeek",
+      "bestFor": [
+        "code edits",
+        "general implementation",
+        "default Freebuff work"
+      ],
+      "avoidFor": [
+        "hard reasoning when a premium model is justified"
+      ],
+      "edit": "strong",
+      "cost": "standard",
+      "dailyLimit": null,
+      "selectable": true,
+      "defaultFor": [
+        "edit",
+        "read"
+      ],
+      "note": "Default Freebuff model for every job. Switch to MiMo 2.6 Pro only after a DeepSeek attempt failed on the same task."
+    },
+    {
+      "name": "DeepSeek V4.1 Flash Fast",
+      "short": "DeepSeek Fast",
+      "bestFor": [
+        "quick reads",
+        "short reviews",
+        "cheap checks"
+      ],
+      "avoidFor": [
+        "complex edits"
+      ],
+      "edit": "unverified",
+      "cost": "low",
+      "dailyLimit": null,
+      "selectable": true,
+      "defaultFor": [],
+      "note": "Lower-latency DeepSeek variant; verify edits."
+    },
+    {
+      "name": "GPT-6 Luna",
+      "short": "Luna",
+      "bestFor": [
+        "general coding fallback",
+        "second opinion",
+        "read-only analysis"
+      ],
+      "avoidFor": [
+        "unverified bulk edits"
+      ],
+      "edit": "standard",
+      "cost": "standard",
+      "dailyLimit": null,
+      "selectable": true,
+      "defaultFor": [],
+      "note": "Use when the default model is unavailable or a second view helps."
+    },
+    {
+      "name": "Solar Mini 4",
+      "short": "Solar Mini",
+      "bestFor": [
+        "lightweight read-only work",
+        "short drafts"
+      ],
+      "avoidFor": [
+        "high-risk edits",
+        "deep reasoning"
+      ],
+      "edit": "unverified",
+      "cost": "low",
+      "dailyLimit": null,
+      "selectable": true,
+      "defaultFor": [],
+      "note": "Keep tasks small and verify the output."
+    },
+    {
+      "name": "Solar Pro 4",
+      "short": "Solar Pro",
+      "bestFor": [
+        "general read-only analysis",
+        "second opinions"
+      ],
+      "avoidFor": [
+        "high-risk edits"
+      ],
+      "edit": "standard",
+      "cost": "standard",
+      "dailyLimit": null,
+      "selectable": true,
+      "defaultFor": [],
+      "note": "General-purpose alternative; validate edits."
+    },
+    {
+      "name": "Muse Spark 1.3",
+      "short": "Muse",
+      "bestFor": [
+        "second opinions",
+        "trying a different model on a stuck task"
+      ],
+      "avoidFor": [
+        "default routing"
+      ],
+      "edit": "unverified",
+      "cost": "standard",
+      "dailyLimit": null,
+      "selectable": true,
+      "defaultFor": [],
+      "note": "Needs a paid Freebuff plan. Unverified on real jobs, so review its work."
+    },
+    {
+      "name": "Gemini 3.8 Flash",
+      "short": "Gemini Flash",
+      "bestFor": [
+        "second opinions",
+        "short tasks that need a different model"
+      ],
+      "avoidFor": [
+        "default routing",
+        "long runs: it spends the daily balance fast"
+      ],
+      "edit": "unverified",
+      "cost": "premium",
+      "dailyLimit": null,
+      "selectable": true,
+      "defaultFor": [],
+      "note": "Needs a paid Freebuff plan, at about five times the usual hourly price. Unverified on real jobs."
+    }
+  ]
+}

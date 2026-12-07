@@ -1,0 +1,26 @@
+/*
+ * The Cortex look (spec 2026-12-02-cortex-look-design.md).
+ * Graphite surfaces; violet = brand and selection; mint = live and ok;
+ * the gradient only on the mark and the Brain core. Fonts are bundled by
+ * each entry with @fontsource, never fetched at runtime.
+ */
+:root {
+  --c-bg: #0c0d10;
+  --c-panel: #121318;
+  --c-raised: #15171c;
+  --c-raised-2: #181a20;
+  --c-line: #23262d;
+  --c-line-strong: #2f333c;
+  --c-text: #e7e8ec;
+  --c-dim: #8b93a3;
+  --c-brand: #a78bfa;
+  --c-live: #5eead4;
+  --c-warn: #fbbf24;
+  --c-crit: #fb7185;
+  --c-off: #5c6878;
+  --c-gradient: linear-gradient(135deg, #a78bfa, #5eead4);
+
+  --font-display: "Sora", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}

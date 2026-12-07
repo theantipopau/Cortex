@@ -1,0 +1,35 @@
+{
+  "note": "Recorded 2.5.2 Freebuff edit jobs from job-journal.json. Both ended 'done' after about 26 s with changedFiles [] and no summary; the journal stores no output, and the adapter returned an empty run_turn result. They are the replay source for the no_changes rule.",
+  "jobs": [
+    {
+      "id": "dbe3229e",
+      "worker": "freebuff",
+      "mode": "edit",
+      "state": "done",
+      "startedAt": 1793781649895,
+      "endedAt": 1793781676425,
+      "model": "DeepSeek V4.1 Flash",
+      "reason": "Bot count wait in lag-comp harness; roster already correct",
+      "changedFiles": [],
+      "outOfScope": [],
+      "usage": { "durationMs": 26530 },
+      "attempt": 1,
+      "output": ""
+    },
+    {
+      "id": "c339b6e7",
+      "worker": "freebuff",
+      "mode": "edit",
+      "state": "done",
+      "startedAt": 1793781971832,
+      "endedAt": 1793781997970,
+      "model": "MiMo 2.6 Pro",
+      "reason": "Harness bot count plus three assertion fixes, single file",
+      "changedFiles": [],
+      "outOfScope": [],
+      "usage": { "durationMs": 26138 },
+      "attempt": 1,
+      "output": ""
+    }
+  ]
+}

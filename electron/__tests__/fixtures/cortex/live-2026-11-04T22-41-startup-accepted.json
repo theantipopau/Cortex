@@ -1,0 +1,422 @@
+{
+  "source": "cortex-2026-11-04T22-41-09-486Z-18624.jsonl",
+  "note": "Scrubbed rendered-screen evidence from the live startup at 2026-11-04T22:41Z. Acceptance is the rendered \"Your message is saved\" panel, not the later model confirmation.",
+  "handshakeText": "You are Cortex. Read .cortex/CORTEX.md now and follow it exactly. Reply 'Cortex ready' when done.",
+  "submittedAt": "2026-11-04T22:41:13.276Z",
+  "acceptanceAt": "2026-11-04T22:41:13.295Z",
+  "prematureErrorAt": "2026-11-04T22:41:24.286Z",
+  "confirmationAt": "2026-11-04T22:41:41.681Z",
+  "events": [
+    {
+      "ts": "2026-11-04T22:41:09.860Z",
+      "name": "session",
+      "data": {
+        "engine": "freebuff"
+      }
+    },
+    {
+      "ts": "2026-11-04T22:41:09.865Z",
+      "name": "cortex:engine",
+      "data": {
+        "engine": "freebuff",
+        "auto": true,
+        "wake": true,
+        "suggest": null,
+        "resting": false,
+        "jobs": 0,
+        "startup": "idle",
+        "startupUnconfirmed": false,
+        "startupEvidence": null,
+        "startupDetail": null,
+        "wakeQueued": 0,
+        "wakePendingJobIds": [],
+        "wakeDeliveredJobIds": [
+          "98d1c911",
+          "49e417cf",
+          "2da6b3e9",
+          "d40177f6"
+        ],
+        "wakeReviewedJobIds": [
+          "4c7a94ca"
+        ],
+        "wakeWaitingMs": 0,
+        "wakeState": "idle",
+        "wakeAttempts": 0,
+        "wakeConfirmMs": 0,
+        "wakeNeedsInterrupt": false
+      }
+    },
+    {
+      "ts": "2026-11-04T22:41:10.493Z",
+      "name": "workers",
+      "data": [
+        {
+          "id": "claude-sonnet",
+          "available": true
+        },
+        {
+          "id": "claude-haiku",
+          "available": true
+        },
+        {
+          "id": "antigravity",
+          "available": true
+        },
+        {
+          "id": "groq",
+          "available": true
+        },
+        {
+          "id": "zai",
+          "available": true
+        },
+        {
+          "id": "alibaba",
+          "available": false,
+          "reason": "missing credential: alibaba key"
+        },
+        {
+          "id": "copilot",
+          "available": true
+        },
+        {
+          "id": "freebuff",
+          "available": true
+        },
+        {
+          "id": "codex",
+          "available": true
+        },
+        {
+          "id": "local-llm",
+          "available": true
+        }
+      ]
+    },
+    {
+      "ts": "2026-11-04T22:41:10.891Z",
+      "name": "startup",
+      "data": {
+        "state": "blocking",
+        "reason": "composer not detected"
+      }
+    },
+    {
+      "ts": "2026-11-04T22:41:10.891Z",
+      "name": "cortex:engine",
+      "data": {
+        "engine": "freebuff",
+        "auto": true,
+        "wake": true,
+        "suggest": null,
+        "resting": false,
+        "jobs": 0,
+        "startup": "starting",
+        "startupUnconfirmed": false,
+        "startupEvidence": null,
+        "startupDetail": null,
+        "wakeQueued": 0,
+        "wakePendingJobIds": [],
+        "wakeDeliveredJobIds": [
+          "98d1c911",
+          "49e417cf",
+          "2da6b3e9",
+          "d40177f6"
+        ],
+        "wakeReviewedJobIds": [
+          "4c7a94ca"
+        ],
+        "wakeWaitingMs": 0,
+        "wakeState": "idle",
+        "wakeAttempts": 0,
+        "wakeConfirmMs": 0,
+        "wakeNeedsInterrupt": false
+      }
+    },
+    {
+      "ts": "2026-11-04T22:41:10.891Z",
+      "name": "project",
+      "data": {
+        "id": "c79d1d55",
+        "path": "C:\\work\\cortex"
+      }
+    },
+    {
+      "ts": "2026-11-04T22:41:11.613Z",
+      "name": "startup",
+      "data": {
+        "state": "composer-detected"
+      }
+    },
+    {
+      "ts": "2026-11-04T22:41:11.613Z",
+      "name": "startup",
+      "data": {
+        "state": "stable-window-started",
+        "windowMs": 750
+      }
+    },
+    {
+      "ts": "2026-11-04T22:41:12.122Z",
+      "name": "startup",
+      "data": {
+        "state": "stable-window-reset",
+        "reason": "composer changed"
+      }
+    },
+    {
+      "ts": "2026-11-04T22:41:12.123Z",
+      "name": "startup",
+      "data": {
+        "state": "stable-window-started",
+        "windowMs": 750
+      }
+    },
+    {
+      "ts": "2026-11-04T22:41:13.277Z",
+      "name": "startup",
+      "data": {
+        "state": "handshake-submitted"
+      }
+    },
+    {
+      "ts": "2026-11-04T22:41:24.286Z",
+      "name": "cortex:engine",
+      "data": {
+        "engine": "freebuff",
+        "auto": true,
+        "wake": true,
+        "suggest": null,
+        "resting": false,
+        "jobs": 0,
+        "startup": "error",
+        "startupUnconfirmed": false,
+        "startupEvidence": null,
+        "startupDetail": "prompt not submitted",
+        "wakeQueued": 0,
+        "wakePendingJobIds": [],
+        "wakeDeliveredJobIds": [
+          "98d1c911",
+          "49e417cf",
+          "2da6b3e9",
+          "d40177f6"
+        ],
+        "wakeReviewedJobIds": [
+          "4c7a94ca"
+        ],
+        "wakeWaitingMs": 0,
+        "wakeState": "idle",
+        "wakeAttempts": 0,
+        "wakeConfirmMs": 0,
+        "wakeNeedsInterrupt": false
+      }
+    },
+    {
+      "ts": "2026-11-04T22:41:41.681Z",
+      "name": "cortex:engine",
+      "data": {
+        "engine": "freebuff",
+        "auto": true,
+        "wake": true,
+        "suggest": null,
+        "resting": false,
+        "jobs": 0,
+        "startup": "ready",
+        "startupUnconfirmed": false,
+        "startupEvidence": "confirmation",
+        "startupDetail": null,
+        "wakeQueued": 0,
+        "wakePendingJobIds": [],
+        "wakeDeliveredJobIds": [
+          "98d1c911",
+          "49e417cf",
+          "2da6b3e9",
+          "d40177f6"
+        ],
+        "wakeReviewedJobIds": [
+          "4c7a94ca"
+        ],
+        "wakeWaitingMs": 0,
+        "wakeState": "idle",
+        "wakeAttempts": 0,
+        "wakeConfirmMs": 0,
+        "wakeNeedsInterrupt": false
+      }
+    },
+    {
+      "ts": "2026-11-04T22:41:41.682Z",
+      "name": "startup",
+      "data": {
+        "state": "confirmation"
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "ts": "2026-11-04T22:41:11.208Z",
+      "data": "\u001b[I"
+    },
+    {
+      "ts": "2026-11-04T22:41:11.622Z",
+      "data": "\u001b[I"
+    },
+    {
+      "ts": "2026-11-04T22:41:11.623Z",
+      "data": "\u001b[I"
+    },
+    {
+      "ts": "2026-11-04T22:41:11.623Z",
+      "data": "\u001b[I"
+    },
+    {
+      "ts": "2026-11-04T22:41:11.623Z",
+      "data": "\u001b[I"
+    },
+    {
+      "ts": "2026-11-04T22:41:11.623Z",
+      "data": "\u001b[I"
+    },
+    {
+      "ts": "2026-11-04T22:41:11.808Z",
+      "data": "\u001b[I"
+    },
+    {
+      "ts": "2026-11-04T22:41:11.857Z",
+      "data": "\u001b[I"
+    },
+    {
+      "ts": "2026-11-04T22:41:12.875Z",
+      "data": "You are Cortex. Read .cortex/CORTEX.md now and follow it exactly. Reply 'Cortex ready' when done."
+    },
+    {
+      "ts": "2026-11-04T22:41:13.276Z",
+      "data": "\r"
+    },
+    {
+      "ts": "2026-11-04T22:41:16.484Z",
+      "data": "\u001b[O"
+    },
+    {
+      "ts": "2026-11-04T22:41:16.651Z",
+      "data": "\u001b[I"
+    },
+    {
+      "ts": "2026-11-04T22:41:16.672Z",
+      "data": "\u001b[I"
+    },
+    {
+      "ts": "2026-11-04T22:41:19.279Z",
+      "data": "\r"
+    }
+  ],
+  "screens": {
+    "beforeSubmit": {
+      "capturedAt": "2026-11-04T22:41:12.900Z",
+      "cols": 84,
+      "rows": 72,
+      "lines": [
+        "May use data for AI training",
+        "Your first message starts the session.",
+        "Starter plan t available on this connection",
+        "43 day streak",
+        "🎁 Streak perk: +3 hours every day",
+        "✦ Refer friends → earn hours:",
+        "⎘ Copy invite link Learn More ↵"
+      ],
+      "text": "May use data for AI training\nYour first message starts the session.\nStarter plan t available on this connection\n43 day streak\n🎁 Streak perk: +3 hours every day\n✦ Refer friends → earn hours:\n⎘ Copy invite link Learn More ↵\nready' when done.\nEnter a coding task or / for commands\nDeepSeek V4.1 Flash 10/17 • high · C:\\work\\cortex · /model to chan\nge · Chat: New chat\n← for history · ? for help",
+      "composer": "ready' when done.\nEnter a coding task or / for commands\nDeepSeek V4.1 Flash 10/17 • high · C:\\work\\cortex · /model to chan\nge · Chat: New chat\n← for history · ? for help",
+      "composerStart": 58,
+      "empty": true,
+      "busy": false,
+      "idle": true
+    },
+    "accepted": {
+      "capturedAt": "2026-11-04T22:41:13.505Z",
+      "cols": 84,
+      "rows": 72,
+      "lines": [
+        "May use data for AI training",
+        "Your first message starts the session.",
+        "Starter plan t available on this connection",
+        "43 day streak",
+        "🎁 Streak perk: +3 hours every day",
+        "✦ Refer friends → earn hours:",
+        "⎘ Copy invite link Learn More ↵",
+        "Run AI-Generated Code Safely at Scale Ad [Report 1",
+        "Securely run LLM-generated code and dynamic execution workflows with Vercel …",
+        "Try Vercel Sandbox vercel.com",
+        "Starting your model session… Your message is saved.",
+        "Esc: back to draftding task or / for commands",
+        "DeepSeek V4.1 Flash 10/17 • high · C:\\work\\cortex · /model to chan",
+        "ge · Chat: New chat",
+        "← for history · ? for help"
+      ],
+      "text": "May use data for AI training\nYour first message starts the session.\nStarter plan t available on this connection\n43 day streak\n🎁 Streak perk: +3 hours every day\n✦ Refer friends → earn hours:\n⎘ Copy invite link Learn More ↵\nRun AI-Generated Code Safely at Scale Ad [Report 1\nSecurely run LLM-generated code and dynamic execution workflows with Vercel …\nTry Vercel Sandbox vercel.com\nStarting your model session… Your message is saved.\nEsc: back to draftding task or / for commands\nDeepSeek V4.1 Flash 10/17 • high · C:\\work\\cortex · /model to chan\nge · Chat: New chat\n← for history · ? for help",
+      "composer": "",
+      "composerStart": -1,
+      "empty": false,
+      "busy": false,
+      "idle": false
+    },
+    "atElevenSeconds": {
+      "capturedAt": "2026-11-04T22:41:24.286Z",
+      "cols": 84,
+      "rows": 72,
+      "lines": [
+        "May use data for AI training",
+        "Session active message starts the session.",
+        "43 day streak t available on this connection",
+        "🎁 Streak perk: +3 hours every day",
+        "[08:41 AM]",
+        "You are Cortex. Read .cortex/CORTEX.md now and follow it exactly. Reply 'Cortex",
+        "ready' when done. ⎘",
+        "Run AI-Generated Code Safely at Scale Ad [Report 1",
+        "Securely run LLM-generated code and dynamic execution workflows with Vercel …",
+        "Try Vercel Sandbox vercel.com",
+        "thinking...el Sandbox vercel.com 9s E",
+        "sc ✕ End sessi"
+      ],
+      "text": "May use data for AI training\nSession active message starts the session.\n43 day streak t available on this connection\n🎁 Streak perk: +3 hours every day\n[08:41 AM]\nYou are Cortex. Read .cortex/CORTEX.md now and follow it exactly. Reply 'Cortex\nready' when done. ⎘\nRun AI-Generated Code Safely at Scale Ad [Report 1\nSecurely run LLM-generated code and dynamic execution workflows with Vercel …\nTry Vercel Sandbox vercel.com\nthinking...el Sandbox vercel.com 9s E\nsc ✕ End sessi\non\nA d to the cu rent task (/ for co mands)\nAdd to the current task (/ for commands)\nare Cortex. Read .cortex/CORTEX.mdhnow and follow it exactly. Reply 'Cortex ready'Y\now en done.\nDeepSeek V4.1 Flash 10/17 • high · C:\\work\\cortex · /model to chan\nge · Chat: New chat\n← for history · ? for help",
+      "composer": "on\nA d to the cu rent task (/ for co mands)\nAdd to the current task (/ for commands)\nare Cortex. Read .cortex/CORTEX.mdhnow and follow it exactly. Reply 'Cortex ready'Y\now en done.\nDeepSeek V4.1 Flash 10/17 • high · C:\\work\\cortex · /model to chan\nge · Chat: New chat\n← for history · ? for help",
+      "composerStart": 56,
+      "empty": true,
+      "busy": true,
+      "idle": false
+    },
+    "confirmation": {
+      "capturedAt": "2026-11-04T22:41:45.541Z",
+      "cols": 84,
+      "rows": 72,
+      "lines": [
+        "May use data for AI training",
+        "Session active message starts the session.",
+        "43 day streak t available on this connection",
+        "🎁 Streak perk: +3 hours every day",
+        "[08:41 AM]",
+        "You are Cortex. Read .cortex/CORTEX.md now and follow it exactly. Reply 'Cortex",
+        "ready' when done. ⎘",
+        "I'll read the Cortex instructions file.",
+        "• Read .cortex/CORTEX.md",
+        "• Thinking",
+        "...respect the role, or add a small set? The system prompt says \"At the end of",
+        "your turn, use the suggest_followups tool\". Hmm, within Cortex context that",
+        "might be noise. I'll skip it — role fidelity takes precedence for a minimal",
+        "\"ready\" reply. Actually the system prompt is fairly directive. But",
+        "suggestions for a bare readiness ping are pointless. Skip.",
+        "Cortex ready",
+        "⎘ • 30s •",
+        "Run AI-Generated Code Safely at Scale Ad [Report 1",
+        "Securely run LLM-generated code and dynamic execution workflows with Vercel …",
+        "Try Vercel Sandbox vercel.com",
+        "44.5K (4%) el Sandbox vercel.com ✕ End sessi",
+        "on ✕ End sessi"
+      ],
+      "text": "May use data for AI training\nSession active message starts the session.\n43 day streak t available on this connection\n🎁 Streak perk: +3 hours every day\n[08:41 AM]\nYou are Cortex. Read .cortex/CORTEX.md now and follow it exactly. Reply 'Cortex\nready' when done. ⎘\nI'll read the Cortex instructions file.\n• Read .cortex/CORTEX.md\n• Thinking\n...respect the role, or add a small set? The system prompt says \"At the end of\nyour turn, use the suggest_followups tool\". Hmm, within Cortex context that\nmight be noise. I'll skip it — role fidelity takes precedence for a minimal\n\"ready\" reply. Actually the system prompt is fairly directive. But\nsuggestions for a bare readiness ping are pointless. Skip.\nCortex ready\n⎘ • 30s •\nRun AI-Generated Code Safely at Scale Ad [Report 1\nSecurely run LLM-generated code and dynamic execution workflows with Vercel …\nTry Vercel Sandbox vercel.com\n44.5K (4%) el Sandbox vercel.com ✕ End sessi\non ✕ End sessi\non\nEnter a coding task or / for commands\nAdd to the current task (/ for commands)\nare Cortex. Read .cortex/CORTEX.mdhnow and follow it exactly. Reply 'Cortex ready'Y\now en done.\nDeepSeek V4.1 Flash 10/17 • high · C:\\work\\cortex · /model to chan\nge · Chat: New chat\n← for history · ? for help",
+      "composer": "on\nEnter a coding task or / for commands\nAdd to the current task (/ for commands)\nare Cortex. Read .cortex/CORTEX.mdhnow and follow it exactly. Reply 'Cortex ready'Y\now en done.\nDeepSeek V4.1 Flash 10/17 • high · C:\\work\\cortex · /model to chan\nge · Chat: New chat\n← for history · ? for help",
+      "composerStart": 56,
+      "empty": true,
+      "busy": false,
+      "idle": true
+    }
+  }
+}

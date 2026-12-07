@@ -1,0 +1,5 @@
+{"event":"init","conversation_id":"<conv>","init":{"model":"gemini-3.8-flash-low","cwd":"<cwd>","tools":["view_file","grep_search","run_command","write_to_file"],"permission_mode":"request-review"}}
+{"event":"step_update","step_update":{"conversation_id":"<conv>","step_index":0,"state":"DONE","step_type":"user_input"}}
+{"event":"step_update","step_update":{"conversation_id":"<conv>","step_index":1,"state":"ACTIVE","step_type":"agent_response","text_delta":"ok"}}
+{"event":"step_update","step_update":{"conversation_id":"<conv>","step_index":1,"state":"DONE","step_type":"agent_response","text_delta":"\n","duration_seconds":3.03,"usage":{"input_tokens":6845,"output_tokens":1}}}
+{"event":"result","result":{"conversation_id":"<conv>","status":"SUCCESS","response":"ok\n","duration_seconds":3.13,"num_turns":1}}

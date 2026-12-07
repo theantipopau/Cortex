@@ -1,0 +1,41 @@
+{
+  "note": "Scrubbed excerpt of the 2.5.2 live trace (cortex-2026-11-04T08-38-30-020Z-2564.jsonl). Times are the recorded UTC timestamps. Project and user paths were replaced with <PROJECT>; ANSI output was removed. Screen states marked derived are reconstructed from the surrounding pane output: the pane was mid-turn (working...) when the wake was typed.",
+  "appVersion": "2.5.2",
+  "engine": "freebuff",
+  "jobs": [
+    {
+      "id": "c339b6e7",
+      "worker": "freebuff",
+      "mode": "edit",
+      "state": "no_changes",
+      "endedAt": "2026-11-04T08:46:37.970Z",
+      "changedFiles": [],
+      "summary": ""
+    },
+    {
+      "id": "4ceda048",
+      "worker": "copilot",
+      "mode": "read",
+      "state": "done",
+      "endedAt": "2026-11-04T08:49:39.161Z",
+      "changedFiles": [],
+      "summary": "Read-only diagnosis traced 15 errors to Lyra equipment unequip callbacks"
+    }
+  ],
+  "events": [
+    { "ts": "2026-11-04T08:46:27.463Z", "kind": "output", "data": "working..." },
+    { "ts": "2026-11-04T08:46:37.970Z", "kind": "wake", "state": "queued", "job": "c339b6e7" },
+    { "ts": "2026-11-04T08:46:37.970Z", "kind": "wake", "state": "delivered", "jobs": ["c339b6e7"] },
+    { "ts": "2026-11-04T08:46:37.972Z", "kind": "input", "data": "[cortex] job c339b6e7 (freebuff) done. Call job_result for details and continue." },
+    { "ts": "2026-11-04T08:46:38.385Z", "kind": "input", "data": "\r" },
+    { "ts": "2026-11-04T08:46:44.401Z", "kind": "input", "data": "\r" },
+    { "ts": "2026-11-04T08:46:45.000Z", "kind": "screen", "derived": true, "busy": true, "idle": false, "composer": "[cortex] job c339b6e7 (freebuff) done. Call job_result for details and continue." },
+    { "ts": "2026-11-04T08:49:39.160Z", "kind": "wake", "state": "queued", "job": "4ceda048" },
+    { "ts": "2026-11-04T08:49:39.160Z", "kind": "wake", "state": "delivered", "jobs": ["4ceda048"] },
+    { "ts": "2026-11-04T08:49:39.875Z", "kind": "input", "data": "[cortex] job 4ceda048 (copilot) done: Read-only diagnosis traced 15 errors to Lyra equipment unequip callbacks. Call job_result for details and continue." },
+    { "ts": "2026-11-04T08:49:40.280Z", "kind": "input", "data": "\r" },
+    { "ts": "2026-11-04T08:49:46.290Z", "kind": "input", "data": "\r" },
+    { "ts": "2026-11-04T08:50:41.627Z", "kind": "output", "data": "Enter a coding task or / for commands" },
+    { "ts": "2026-11-04T08:50:41.627Z", "kind": "screen", "derived": true, "busy": false, "idle": true, "empty": true, "composer": "" }
+  ]
+}

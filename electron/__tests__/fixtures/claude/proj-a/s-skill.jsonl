@@ -1,0 +1,2 @@
+{"type":"user","timestamp":"2026-01-01T00:00:00.000Z","sessionId":"x","message":{"role":"user","content":"SECRET-PROMPT-TEXT"}}
+{"type":"assistant","timestamp":"2026-01-01T00:00:04.000Z","requestId":"r4","message":{"id":"m4","model":"claude-test-1","role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Skill","input":{"skill":"demo-skill","args":"SECRET-ARGS"}}],"usage":{"input_tokens":10,"output_tokens":5,"cache_creation_input_tokens":2,"cache_read_input_tokens":3}}}

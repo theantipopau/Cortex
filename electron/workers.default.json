@@ -1,0 +1,12 @@
+[
+  { "id": "claude-sonnet", "label": "Claude Sonnet", "launch": { "command": "claude", "args": ["--model", "sonnet", "--effort", "medium", "--strict-mcp-config"] }, "model": "sonnet", "completion": "hook", "strengths": ["Solid implementation"], "enabled": true },
+  { "id": "claude-haiku", "label": "Claude Haiku", "launch": { "command": "claude", "args": ["--model", "haiku", "--effort", "medium", "--strict-mcp-config"] }, "model": "haiku", "completion": "hook", "strengths": ["Mechanical edits"], "enabled": true },
+  { "id": "antigravity", "label": "Antigravity", "launch": { "command": "agy", "args": [] }, "completion": "db", "strengths": ["Gemini Flash, cheap bulk"], "enabled": true },
+  { "id": "groq", "label": "Groq (GPT-OSS 120B)", "launch": { "command": "groq", "args": [] }, "model": "openai/gpt-oss-120b", "completion": "idle", "strengths": ["Read-only review", "Fast reasoning"], "enabled": true },
+  { "id": "zai", "label": "Z.AI (GLM 4.7 Flash)", "launch": { "command": "zai", "args": [] }, "model": "glm-4.7-flash", "completion": "idle", "strengths": ["Long-context review", "Free read-only"], "enabled": true },
+  { "id": "alibaba", "label": "Alibaba Qwen", "launch": { "command": "alibaba", "args": [] }, "model": "qwen3.8-flash", "completion": "idle", "strengths": ["Qwen, free quota"], "enabled": false },
+  { "id": "copilot", "label": "GitHub Copilot", "launch": { "command": "copilot", "args": [] }, "model": "auto", "completion": "idle", "strengths": ["PR review", "Tests", "GitHub questions"], "enabled": true },
+  { "id": "freebuff", "label": "Freebuff", "launch": { "command": "freebuff", "args": [] }, "completion": "idle", "strengths": ["DeepSeek V4.1 Flash, cheap bulk"], "enabled": true },
+  { "id": "codex", "label": "Codex (GPT-5.6 Terra)", "launch": { "command": "codex", "args": [] }, "model": "gpt-5.6-terra", "completion": "idle", "strengths": ["Backend", "General coding"], "enabled": true },
+  { "id": "local-llm", "label": "Local LLM (llama.cpp)", "launch": { "command": "llama-cli", "args": [] }, "completion": "idle", "strengths": ["Short text jobs", "Free, private, on this PC"], "enabled": true }
+]

@@ -1,0 +1,43 @@
+{
+  "name": "cortex-overlay",
+  "version": "3.1.7",
+  "description": "Cortex: a desktop mission control that plans with one AI agent and delegates to others.",
+  "private": true,
+  "type": "commonjs",
+  "main": "electron/main.js",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theantipopau/Cortex.git"
+  },
+  "scripts": {
+    "postinstall": "node scripts/postinstall.js",
+    "build:electron": "cd client && npx vite build --base ./",
+    "preelectron": "npm run build:electron",
+    "electron": "electron electron/main.js",
+    "electron:vite": "electron electron/main.js --dev",
+    "dev:client": "cd client && npm run dev",
+    "test": "npm run test:electron && npm run test:client",
+    "test:electron": "node --test electron/__tests__/*.test.js",
+    "test:client": "cd client && npm test",
+    "typecheck:client": "npm --prefix client run typecheck",
+    "audit:render": "electron scripts/render-audit.mjs",
+    "audit:wall": "electron scripts/wall-render-audit.mjs",
+    "audit:runtime": "electron scripts/measure-runtime.mjs",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@xterm/headless": "^6.0.0",
+    "node-pty": "^1.1.0",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "electron": "45.2.1",
+    "png-to-ico": "^3.0.2"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  }
+}

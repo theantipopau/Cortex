@@ -1,0 +1,52 @@
+{
+  "source": "cortex-2026-11-04T22-10-17-013Z-2916.jsonl",
+  "note": "Rendered from the live 2026-11-04 22:10:17 UTC startup trace at 22:10:25. The persistent training/welcome panel is above an empty idle composer; it must not block the handshake.",
+  "spawnedAt": "2026-11-04T22:10:19.296Z",
+  "composerDetectedAt": "2026-11-04T22:10:20.422Z",
+  "capturedAt": "2026-11-04T22:10:25.000Z",
+  "cols": 84,
+  "rows": 72,
+  "startupScreen": {
+    "cols": 84,
+    "rows": 72,
+    "lines": [
+      "May use data for AI training",
+      "Your first message starts the session.",
+      "Starter plan t available on this connection",
+      "43 day streak",
+      "🎁 Streak perk: +3 hours every day",
+      "✦ Refer friends → earn hours:",
+      "⎘ Copy invite link Learn More ↵",
+      "One API for Every Major LLM Provider Ad [Report 1",
+      "Simplify your LLM integrations with Vercel AI Gateway’s unified API and auto…",
+      "Get Started vercel.com"
+    ],
+    "composer": "Enter a coding task or / for commands\nDeepSeek V4.1 Flash 10/17 • high · C:\\work\\cortex · /model to chan\nge · Chat: New chat\n← for history · ? for help",
+    "composerStart": 58,
+    "text": "May use data for AI training\nYour first message starts the session.\nStarter plan t available on this connection\n43 day streak\n🎁 Streak perk: +3 hours every day\n✦ Refer friends → earn hours:\n⎘ Copy invite link Learn More ↵\nOne API for Every Major LLM Provider Ad [Report 1\nSimplify your LLM integrations with Vercel AI Gateway’s unified API and auto…\nGet Started vercel.com\nEnter a coding task or / for commands\nDeepSeek V4.1 Flash 10/17 • high · C:\\work\\cortex · /model to chan\nge · Chat: New chat\n← for history · ? for help",
+    "empty": true,
+    "busy": false,
+    "idle": true
+  },
+  "adChangedScreen": {
+    "cols": 84,
+    "rows": 72,
+    "lines": [
+      "May use data for AI training",
+      "Your first message starts the session.",
+      "Starter plan t available on this connection",
+      "44 day streak",
+      "🎁 Streak perk: +3 hours every day",
+      "✦ Refer friends → earn hours:",
+      "⎘ Copy invite link Learn More ↵",
+      "One API for Every Major LLM Provider Ad [Report 2",
+      "Simplify your LLM integrations with Vercel AI Gateway’s unified API and auto…",
+      "Get Started vercel.com"
+    ],
+    "composer": "Enter a coding task or / for commands\nDeepSeek V4.1 Flash 10/17 • high · C:\\work\\cortex · /model to chan\nge · Chat: New chat\n← for history · ? for help",
+    "composerStart": 58,
+    "empty": true,
+    "busy": false,
+    "idle": true
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "tips": [
+    "Cortex can explain any handoff: every delegate call now carries an optional short routing reason.",
+    "A weekly Claude limit is shared by Opus and Sonnet; the gauge shows the last reading, never an estimate.",
+    "Blender and Unreal are single-seat powers. The Brain marks the lock while a job owns one.",
+    "Read jobs can run in parallel; edits need disjoint file scopes. The link style shows which is which.",
+    "Plan steps come from .cortex/plan.md. The halo disappears when the file is missing."
+  ]
+}

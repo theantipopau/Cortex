@@ -1,0 +1,57 @@
+{
+  "note": "Rendered rows from the 2.7.2 live trace (Cortex Overlay/cortex-logs/cortex-2026-11-07T04-47-12-359Z-27788.jsonl), replayed at 95x64 and trimmed to the rows around Claude Code's composer. Claude draws plain rules with no corners and a bare '>' prompt, so the Freebuff placeholder never appears and the wake waited from 04:58 to 08:19 with wakeAttempts 0.",
+  "cases": [
+    { "name": "idle after a finished turn; the timing row must not read as busy", "at": "04:53:40", "empty": true, "busy": false, "idle": true, "rows": [
+      "  README were already there, so I left them alone.",
+      "✻ Churned for 5m 53s · done 2:53 PM",
+      "                                   Update available! Run: winget upgrade Anthropic.ClaudeCode",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "> ",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "  ⏵⏵ auto mode on (shift+tab to cycle)" ] },
+    { "name": "idle with the word running in Cortex's recap", "at": "05:30:00", "empty": true, "busy": false, "idle": true, "rows": [
+      "※ recap: We're securing the unpushed work and correcting Sample Project's stale docs, with the",
+      "  backup refresh and two doc audits running on Freebuff and Antigravity. Once they report, I'll",
+      "  verify the backup and delegate the doc edits. (disable recaps in /config)",
+      "                                   Update available! Run: winget upgrade Anthropic.ClaudeCode",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "> ",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "  ⏵⏵ auto mode on (shift+tab to cycle)" ] },
+    { "name": "idle with a background shell still running", "at": "08:21:20", "empty": true, "busy": false, "idle": true, "rows": [
+      "    and Testland's 24+24 is deliberate.",
+      "✻ Worked for 1m 12s · done 6:20 PM · 1 shell still running",
+      "                                   Update available! Run: winget upgrade Anthropic.ClaudeCode",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "> ",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "  ⏵⏵ auto mode on · 1 shell · ↓ to manage" ] },
+    { "name": "busy turn", "at": "04:49:00", "empty": true, "busy": true, "idle": false, "rows": [
+      "✶ Percolating… (1m 18s · ↓ 2.3k tokens)",
+      "  ⎿  Tip: Use /btw to ask a quick side question without interrupting Claude's current work",
+      "                                   Update available! Run: winget upgrade Anthropic.ClaudeCode",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "> ",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt" ] },
+    { "name": "busy with a background shell", "at": "08:20:40", "empty": true, "busy": true, "idle": false, "rows": [
+      "✻ Marinating… (54s · ↓ 4.3k tokens)",
+      "  ⎿  Tip: Use /btw to ask a quick side question without interrupting Claude's current work",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "> ",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "  ⏵⏵ auto mode on · 1 shell · esc to interrupt · ↓ to manage" ] },
+    { "name": "busy when a narrow footer has lost its interrupt hint", "at": "constructed", "empty": true, "busy": true, "idle": false, "rows": [
+      "✻ Marinating… (54s · ↓ 4.3k tokens)",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "> ",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "  ⏵⏵ auto mode on" ] },
+    { "name": "a typed draft is not idle", "at": "08:19:45", "empty": false, "busy": false, "idle": false, "rows": [
+      "  new task? /clear to save 176.3k tok… · Update available! Run: winget upgrade Anthropic.Cla…",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "> continue working and sending tasks to other agents",
+      "───────────────────────────────────────────────────────────────────────────────────────────────",
+      "  ⏵⏵ auto mode on (shift+tab to cycle)" ] }
+  ]
+}

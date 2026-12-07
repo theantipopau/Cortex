@@ -1,0 +1,1 @@
+{"mcpServers":{"demo-server":{"command":"npx","args":["-y","demo","--token=SENTINEL-SECRET-ARG"],"env":{"API_KEY":"SENTINEL-SECRET-ENV"},"url":"https://SENTINEL-SECRET-URL.invalid","headers":{"Authorization":"SENTINEL-SECRET-HDR"}},"other-server":{"command":"x"}}}

@@ -1,0 +1,64 @@
+.ws-brainmap { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; --st: var(--dim); container-type: size; --w: var(--accent); }
+.ws-brain-halo { position: absolute; inset: 6%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 50% 46%, rgba(167, 139, 250, .11), rgba(167, 139, 250, .025) 42%, transparent 70%); filter: blur(1px); }
+.ws-stems { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ws-stem line { stroke: var(--line); stroke-width: 1.5; }
+.ws-stem.idle line, .ws-stem.starting line { stroke: rgba(167, 139, 250, .5); }
+.ws-stem.pulse line { stroke: var(--w, var(--accent)); }
+.ws-stem.job-active line { stroke: var(--w, var(--accent)); stroke-width: 3px; filter: drop-shadow(0 0 4px var(--w, var(--accent))); }
+.ws-stem.job-return line { stroke: var(--w, var(--accent)); stroke-dasharray: 3 4; opacity: .9; }
+.ws-packet { stroke: #fff; stroke-width: 7px; stroke-linecap: round; filter: drop-shadow(0 0 4px var(--w, var(--accent))); }
+.ws-packet-return { stroke: var(--w, var(--accent)); stroke-width: 4px; opacity: .9; }
+
+.ws-aura-rings { fill: none; stroke: rgba(167, 139, 250, .12); stroke-width: .35; stroke-dasharray: 1.2 2.4; }
+.ws-aura-rings path { stroke-dasharray: 1 3; }
+.ws-node[data-worker="claude-sonnet"], .ws-stem[data-worker="claude-sonnet"] { --w: #76D454; }
+.ws-node[data-worker="claude-haiku"], .ws-stem[data-worker="claude-haiku"] { --w: #F5B942; }
+.ws-node[data-worker="codex"], .ws-stem[data-worker="codex"] { --w: #ED82D1; }
+.ws-node[data-worker="antigravity"], .ws-stem[data-worker="antigravity"] { --w: #F66F5A; }
+.ws-node[data-worker="freebuff"], .ws-stem[data-worker="freebuff"] { --w: #EE63E9; }
+.ws-node[data-worker="groq"], .ws-stem[data-worker="groq"] { --w: #F472B6; }
+.ws-node[data-worker="copilot"], .ws-stem[data-worker="copilot"] { --w: #60A5FA; }
+.ws-node[data-worker="local-llm"], .ws-stem[data-worker="local-llm"] { --w: #8A9AA0; }
+
+.ws-core-wrap { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: .5rem; z-index: 1; }
+.ws-core { all: unset; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; width: 6.4rem; height: 6.4rem; border-radius: 50%;
+  background: radial-gradient(circle, rgba(167, 139, 250, .28), var(--glass) 70%); border: 1px solid var(--accent); box-shadow: 0 0 2rem var(--glow), inset 0 0 1.2rem var(--glow); }
+.ws-core.pulse { animation: ws-glow 1.4s ease-in-out infinite; }
+.ws-core-status { margin: 0; font: .8rem var(--mono); color: var(--accent); background: var(--glass); padding: 0 .4rem; white-space: nowrap; }
+
+.ws-node { all: unset; box-sizing: border-box; cursor: pointer; position: absolute; transform: translate(-50%, -50%); z-index: 1;
+  width: 10.5rem; max-width: 34%; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .1rem .5rem; padding: .4rem .55rem;
+  background: var(--glass); border: 1px solid var(--st); border-radius: 6px; box-shadow: 0 0 .8rem var(--glow), 0 0 .7rem color-mix(in srgb, var(--w, var(--accent)) 22%, transparent); font: .8rem var(--mono); color: var(--text); }
+.ws-node.running, .ws-node.working { --st: var(--w, var(--accent)); }
+.ws-node.starting, .ws-node.queued { --st: var(--warn); }
+.ws-node.idle { --st: var(--w, var(--accent)); opacity: .8; }
+.ws-node.exited, .ws-node.error { --st: var(--crit); }
+.ws-node.off { --st: var(--dim); opacity: .45; filter: grayscale(1); cursor: default; }
+.ws-node.pulse { animation: ws-glow 1.4s ease-in-out infinite; }
+.ws-node::after { content: ""; position: absolute; left: 0; bottom: 0; width: var(--q, 0%); height: 2px; border-radius: 0 0 0 6px; background: var(--st); opacity: .85; box-shadow: 0 0 .35rem var(--st); pointer-events: none; }
+.ws-node-icon { grid-row: span 2; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border: 1px solid var(--w, var(--st)); border-radius: 50%; color: var(--w, var(--st)); font-size: .75rem; overflow: hidden; }
+.ws-node-icon > span { display: grid; place-items: center; }
+.ws-node-pill { justify-self: start; padding: 0 .4rem; border: 1px solid var(--st); border-radius: 999px; color: var(--st); font-size: .65rem; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.ws-node:focus-visible, .ws-core:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ws-tip { position: absolute; transform: translate(var(--tx, -50%), 2.4rem); z-index: 2; width: max-content; max-width: min(14rem, 80%); padding: .3rem .6rem; background: #0c0d10; border: 1px solid var(--accent); border-radius: 4px;
+  font: .8rem var(--mono); color: var(--text); pointer-events: none; overflow-wrap: anywhere; }
+.ws-tip-up { transform: translate(var(--tx, -50%), calc(-100% - 2.4rem)); }
+
+@keyframes ws-glow { 50% { box-shadow: 0 0 1.6rem var(--st, var(--accent)), 0 0 .6rem var(--st, var(--accent)); } }
+.ws-core { --st: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .ws-core.pulse, .ws-node.pulse { animation: none; box-shadow: 0 0 1.2rem var(--st); }
+  .ws-packet { display: none; }
+  .ws-brain-halo { filter: none; }
+}
+/* narrow brain column: stack icon, label and pill so neighbouring nodes do not overlap */
+@container (max-width: 34rem) {
+  .ws-node { width: auto; max-width: 29%; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: .35rem .4rem; font-size: .72rem; }
+  .ws-node-icon { grid-row: auto; }
+  .ws-node-label { max-width: 100%; }
+}
+.ws-node.ws-sub { width: auto; grid-template-columns: auto; padding: .15rem .45rem; max-width: 9rem; font-size: .65rem; }
+
+/* SMIL packets ignore CSS animation settings: hide them when motion is reduced. */
+@media (prefers-reduced-motion: reduce) { .ws-packet { display: none; } }

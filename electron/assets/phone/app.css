@@ -1,0 +1,70 @@
+/* Cortex phone app: the Cortex look (Graphite, violet brand, mint live; Sora / Inter / Geist Mono). */
+@font-face { font-family: "Sora"; font-weight: 600; font-display: swap; src: url("/fonts/sora-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sora"; font-weight: 700; font-display: swap; src: url("/fonts/sora-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("/fonts/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("/fonts/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-weight: 400; font-display: swap; src: url("/fonts/geist-mono-latin-400-normal.woff2") format("woff2"); }
+
+:root {
+  --c-bg: #0c0d10; --c-panel: #121318; --c-raised: #15171c; --c-raised-2: #181a20;
+  --c-line: #23262d; --c-line-strong: #2f333c; --c-text: #e7e8ec; --c-dim: #8b93a3;
+  --c-brand: #a78bfa; --c-live: #5eead4; --c-warn: #fbbf24; --c-crit: #fb7185; --c-off: #5c6878;
+  --font-display: "Sora", "Inter", system-ui, -apple-system, sans-serif;
+  --font-ui: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --level: 0;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--c-bg); color: var(--c-text); font: 16px/1.45 var(--font-ui); }
+body { display: flex; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) 14px 0; }
+[hidden] { display: none !important; }
+
+header { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
+header .mark { width: 24px; height: 24px; border-radius: 6px; }
+h1 { font: 700 14px/1 var(--font-display); letter-spacing: .15em; margin: 0; }
+#status { margin-left: auto; font: 12px/1 var(--font-mono); color: var(--c-dim); }
+.banner { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--c-warn); color: var(--c-warn); font-size: 14px; }
+
+#pair { display: flex; flex-direction: column; gap: 12px; margin: auto 0; }
+#pair p { color: var(--c-dim); margin: 0; }
+input { flex: 1; min-width: 0; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--c-line); background: var(--c-panel); color: var(--c-text); font: inherit; }
+.btn { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--c-line-strong); background: var(--c-raised); color: var(--c-text); font: 600 15px/1.2 var(--font-ui); }
+.btn.primary, .btn.recommended { border-color: var(--c-brand); color: var(--c-brand); }
+.btn:disabled { opacity: .5; }
+
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tab { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+h2 { font: 600 13px/1.2 var(--font-display); letter-spacing: .06em; color: var(--c-dim); text-transform: uppercase; margin: 8px 0 0; }
+.card { background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.card.critical { border-color: var(--c-crit); }
+.card.action, .card.blocking { border-color: var(--c-warn); }
+.card.focused { outline: 2px solid var(--c-brand); }
+.card .title { font-weight: 600; }
+.card .detail, .meta { color: var(--c-dim); font-size: 14px; }
+.meta, .mono { font-family: var(--font-mono); font-size: 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.empty { color: var(--c-dim); text-align: center; margin: 24px 0; }
+.live { color: var(--c-live); }
+.alerts { display: flex; flex-direction: column; gap: 8px; }
+.alerts ol { margin: 0; padding-left: 20px; color: var(--c-dim); font-size: 14px; }
+
+.chat { display: flex; flex-direction: column; gap: 8px; }
+.msg { padding: 9px 12px; border-radius: 12px; max-width: 88%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.user { align-self: flex-end; background: var(--c-raised-2); }
+.msg.cortex { align-self: flex-start; background: var(--c-panel); border: 1px solid var(--c-line); }
+.msg.app, .msg.tool { align-self: flex-start; color: var(--c-dim); font: 12px/1.4 var(--font-mono); padding: 2px 4px; }
+.msg.err { align-self: center; color: var(--c-crit); font-size: 14px; }
+.hint { color: var(--c-dim); font-size: 14px; text-align: center; margin: auto 0; }
+.compose { display: flex; gap: 8px; margin-top: auto; position: sticky; bottom: 0; background: var(--c-bg); padding-top: 6px; }
+
+.focus { background: var(--c-panel); border: 1px solid var(--c-brand); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+#talk { align-self: center; flex: none; width: 128px; height: 128px; border-radius: 50%; border: 2px solid var(--c-live);
+  background: radial-gradient(circle, rgba(94,234,212,calc(.12 + var(--level) * .5)), transparent 70%), var(--c-panel);
+  color: var(--c-text); font: 600 14px/1.2 var(--font-display); letter-spacing: .06em; touch-action: none; user-select: none; -webkit-user-select: none; }
+#talk.rec { border-color: var(--c-crit); }
+#talk:disabled { opacity: .5; }
+
+nav { display: flex; border-top: 1px solid var(--c-line); margin: 0 -14px; padding: 4px 4px max(6px, env(safe-area-inset-bottom)); background: var(--c-panel); }
+nav button { flex: 1; background: none; border: 0; color: var(--c-dim); font: 600 13px/1.2 var(--font-ui); padding: 10px 2px; }
+nav button[aria-current="page"] { color: var(--c-brand); }
+.badge { display: inline-block; min-width: 18px; padding: 1px 5px; border-radius: 9px; background: var(--c-crit); color: #fff; font: 600 11px/16px var(--font-mono); }

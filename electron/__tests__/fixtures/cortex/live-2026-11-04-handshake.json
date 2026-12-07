@@ -1,0 +1,35 @@
+{
+  "source": "cortex-2026-11-04T04-27-46-297Z-33964.jsonl",
+  "note": "Live 2.5.0 startup excerpt. The startup ad was still on screen when the app typed the handshake; the input box did not exist yet. Times are UTC from the trace.",
+  "startupScreen": {
+    "lines": [
+      "May use data for AI training",
+      "Your first message starts the session.",
+      "Some models aren't available on this connection",
+      "Analytics on live Postgr… Ad [Report 1]",
+      "Run real-time analytics on live operatio…",
+      "Start Free Trial tigerdata.com"
+    ],
+    "composer": "",
+    "composerStart": -1,
+    "idle": false,
+    "busy": false,
+    "empty": false
+  },
+  "handshakeText": "You are Cortex. Read .cortex/CORTEX.md now and follow it exactly. Reply 'Cortex ready' when done.",
+  "wroteAt": "2026-11-04T04:27:51.959Z",
+  "firstEnterAt": "2026-11-04T04:27:52.360Z",
+  "retryEnterAt": "2026-11-04T04:27:58.361Z",
+  "failedAt": "2026-11-04T04:28:03.364Z",
+  "error": "prompt not submitted",
+  "idleScreen": {
+    "lines": [
+      "Cortex is ready for instructions."
+    ],
+    "composer": "Enter a coding task or / for commands",
+    "composerStart": 62,
+    "idle": true,
+    "busy": false,
+    "empty": true
+  }
+}

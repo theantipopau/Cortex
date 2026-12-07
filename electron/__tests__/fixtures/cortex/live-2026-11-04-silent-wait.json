@@ -1,0 +1,32 @@
+{
+  "source": "cortex-2026-11-04T04-27-46-297Z-33964.jsonl",
+  "at": "2026-11-04T04:36:15.000Z",
+  "note": "Rendered 84x72 screen from the live 2.5.0 trace immediately before the 14:36:16 watchdog Ctrl+C, paths scrubbed. The composer is visibly busy, so this screen must never be treated as idle.",
+  "screen": {
+    "cols": 84,
+    "rows": 72,
+    "lines": [
+      "regressed by my harness edit (they don't check",
+      "Tools/Unreal, but cheap). Batch: sleep+poll, and guards.",
+      "$ sleep 180; echo \"===RUNFILESIZE===\"; ls -l /tmp/",
+      "pie_run_forgery.txt; echo \"===PROC===\"; tasklist | grep -ci",
+      "\"python.exe\"; echo \"===TAIL===\"; tail -20 /tmp/pie_run_forgery.",
+      "txt (4m timeout)",
+      "$ python Tools/validate_architecture.py; echo \"arch_exit=$?\";",
+      "python Tools/check_unity_names.py; echo \"unity_exit=$?\"; python",
+      "Tools/Network/check_lag_comp_rules.py; echo \"lagrules_exit=$?\";",
+      "python Tools/Network/check_browser_rules.py > /dev/null; echo",
+      "\"browser_exit=$?\" (3m timeout)",
+      "$1,000 in credit for your sensor and machin… Ad [Report 8]",
+      "Power your high-impact engineering tasks with Tiger Data's …",
+      "Start Free Trial tigerdata.com",
+      "working... 6m 12s",
+      "Ad to the cur ent task (/ for commands)"
+    ],
+    "composer": "",
+    "composerStart": -1,
+    "idle": false,
+    "busy": true,
+    "empty": false
+  }
+}
