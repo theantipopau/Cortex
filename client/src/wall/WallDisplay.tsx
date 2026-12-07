@@ -13,7 +13,7 @@ import "./wall.css";
 
 const ACTIVE = new Set(["queued", "running"]);
 const ENGINE_LABEL: Record<string, string> = {
-  claude: "Claude", "claude-sonnet": "Sonnet", codex: "Codex", copilot: "Copilot", freebuff: "Freebuff",
+  "claude-fable": "Fable", claude: "Claude", "claude-sonnet": "Sonnet", codex: "Codex", copilot: "Copilot", freebuff: "Freebuff",
 };
 const EMPTY_WALL: WallState = {
   revision: 0,

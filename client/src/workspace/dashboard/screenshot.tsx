@@ -3,13 +3,14 @@ import { createRoot } from "react-dom/client";
 // Same stylesheets, same order, as the app (Workspace.tsx): without workspace.css the Jobs list rendered unstyled here only.
 import "../../brand.css";
 import "../../overlay/overlay.css";
-import type { Job, OverlayApi, TaskJobSummary, TaskSnapshot, TaskView, TelemetrySnapshot, WorkerInfo } from "../api";
+import type { Job, OverlayApi, SetupState, TaskJobSummary, TaskSnapshot, TaskView, TelemetrySnapshot, WorkerInfo } from "../api";
 import type { Snapshot } from "../../overlay/types";
 import { workerAvailability } from "../../../../shared/worker-state.mjs";
 import { Dashboard } from "./Dashboard";
 import "../workspace.css";
 import { ENGINE_ORDER, quotaFor } from "./model";
 import { SettingsDialog } from "../Settings";
+import { FirstRun } from "../FirstRun";
 import { CortexWordmark } from "../CortexMark";
 
 const now = Date.now();
@@ -225,18 +226,18 @@ const api = {
   summaryRead: async () => "## Goal\nRebuild the dashboard shell so every Brain state reads clearly at any window size.\n## Done\n- [x] The renderer was checked and its layout notes are saved.\n## Now\n- [ ] Rebuilding the dashboard shell.\n## Next\n- [ ] Verify every Brain state in the render audit.\n## Problems\n- [ ] Labels still crowd at 1166 px wide.",
 } as unknown as OverlayApi;
 const nextAvailable = ENGINE_ORDER.find((id) => workerAvailability({ id, quota: quotaFor(id, snaps, now), activeEngine: "__fixture__", now }).available) ?? "freebuff";
-const activeEngine = state === "freebuff" ? "freebuff" as const : state === "exhausted" ? nextAvailable : "claude" as const;
+const activeEngine = state === "freebuff" ? "freebuff" as const : state === "exhausted" ? nextAvailable : params.get("engine") === "claude-fable" ? "claude-fable" as const : "claude" as const;
 const eng = { engine: activeEngine, auto: false, suggest: null, ...(chatV2 ? { contextTokens: 62_400, compactAt: 100_000 } : {}) };
 const cortex = jobs.length ? { state: "running" as const, label: "delegating" as const, open: jobs.length, working: false } : { state: "idle" as const, label: "ready" as const, open: 0, working: false };
 const noop = () => {};
 const settingsApi = {
-  workersList: async () => connectorWorkers,
+  workersList: async () => connectorWorkers.map((w) => ({ ...w, available: true, ...(w.id.startsWith("claude") ? { account: "Claude Max plan" } : {}) })),
   haStatus: async () => ({ status: "connected", host: "ha.local:8123", last4: "1234" }),
   llmStatus: async () => ({ status: "off", host: null, url: null }),
   geminiStatus: async () => ({ configured: true, used: 3, cap: 20 }),
   groqStatus: async () => ({ configured: true, source: "keychain", last4: "WXYZ", enabled: true, usageProbe: true }),
   haNotifyGet: async () => ({ service: "mobile_app_phone" }),
-  cortexGetEngine: async () => ({ engine: "claude", auto: false, wake: true }),
+  cortexGetEngine: async () => ({ engine: params.get("engine") ?? "claude", auto: false, wake: true }),
   debugGet: async () => ({ enabled: true, dir: "C:\\Users\\alice\\AppData\\Roaming\\Electron\\cortex-logs", file: null }),
   haRemoteGet: async () => ({ enabled: false, entity: "input_text.cortex_command" }),
   // 3.1.6: the Add AI rows, one configured (OpenRouter) and the rest without a key.
@@ -303,5 +304,6 @@ function ScreenshotApp() {
 }
 
 const root = createRoot(document.getElementById("root")!);
-if (state === "settings") root.render(<SettingsDialog api={settingsApi} onClose={noop} initialSection="cortex" />);
+if (state === "settings") root.render(<SettingsDialog api={settingsApi} onClose={noop} initialSection={params.get("section") === "setup" ? "setup" : "cortex"} />);
+else if (state === "firstrun") root.render(<FirstRun api={{ ...settingsApi, workersRecheck: async () => workers.filter((w) => w.enabled).map((w) => w.id.startsWith("claude") && params.get("claude") === "out" ? { ...w, available: true, authFailed: true, reason: "signed out: run claude auth login in a terminal to sign in" } : { ...w, available: true, ...(w.id.startsWith("claude") ? { account: "Claude Max plan" } : {}) }) } as unknown as OverlayApi} state={{ needed: true, userName: "the user" } as SetupState} onDone={noop} />);
 else root.render(<ScreenshotApp />);

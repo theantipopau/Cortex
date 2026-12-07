@@ -4,7 +4,7 @@ import { PhoneSettings } from "./PhoneSettings";
 import { HaServicesSettings } from "./HaServicesSettings";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
-import { setupRows, type SetupRow } from "./setupCheck";
+import { confirmEngine, setupRows, type SetupRow } from "./setupCheck";
 import { pickVoice } from "./useVoice";
 import { routeVoice } from "./voiceFx";
 import type { AllowedCommandsInfo, ApiWorkerStatus, AppInfo, ConnStatus, CortexEngine, VoiceInfo, CortexKeyStatus, CortexTraceInfo, DisplayInfo, ErrorResult, GroqStatus, OverlayApi, UpdateState, WallStatus, WorkerInfo } from "./api";
@@ -68,6 +68,7 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
   const [phoneButtons, setPhoneButtons] = useState("");
   const [notifyTest, setNotifyTest] = useState<string | null>(null);
   const [haResults, setHaResults] = useState<string[]>([]);
+  const [claudeAccount, setClaudeAccount] = useState<string | undefined>();
   const [setup, setSetup] = useState<SetupRow[] | null>(null);
   const [setupHa, setSetupHa] = useState<Res | null>(null);
   const [orbOn, setOrbOn] = useState(false);
@@ -93,6 +94,7 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
     const load = async () => {
       try {
         const [w, l] = await Promise.all([api.workersList(), api.llmStatus()]);
+        if (live && Array.isArray(w)) setClaudeAccount(w.find((x) => x.id === "claude-sonnet")?.account);
         if (live && Array.isArray(w)) setSetup(setupRows(w, setupHa as ConnStatus | null, l && !isErr(l) ? l as ConnStatus : null));
       } catch { /* the rest of Settings still works */ }
     };
@@ -522,7 +524,7 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
                         {row.fix && <small>{row.fix}</small>}
                         {(row.cmd || row.signIn) && (
                           <span className="settings-setup-actions">
-                            {row.cmd && <button type="button" className="settings-btn secondary" onClick={() => void (api.clipboardWrite ? api.clipboardWrite(row.cmd!) : navigator.clipboard.writeText(row.cmd!).then(() => true)).then((ok) => { if (ok) setCopied(row.cmd!); else setErr(`Could not copy; run: ${row.cmd}`); }).catch(() => setErr(`Could not copy; run: ${row.cmd}`))} title="Paste it into a terminal, then press Check again">Copy install command</button>}
+                            {row.cmd && <button type="button" className="settings-btn secondary" onClick={() => void (api.clipboardWrite ? api.clipboardWrite(row.cmd!) : navigator.clipboard.writeText(row.cmd!).then(() => true)).then((ok) => { if (ok) setCopied(row.cmd!); else setErr(`Could not copy; run: ${row.cmd}`); }).catch(() => setErr(`Could not copy; run: ${row.cmd}`))} title="Paste it into a terminal, then press Check again">{row.cmdLabel ?? "Copy install command"}</button>}
                             {row.signIn && <button type="button" className="settings-btn secondary" title="Opens this worker in a Cortex terminal; a first run asks you to sign in there" onClick={() => void api.paneOpen(row.id).then((r) => { if (r && isErr(r)) setErr(r.error); else onClose(); })}>Sign in</button>}
                           </span>
                         )}
@@ -574,6 +576,24 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
                 <span className="settings-index">02</span>
                 <div><h3 id="settings-cortex-title">Cortex</h3><p>Choose the active advisor and decide how much of its session is kept for debugging.</p></div>
               </div>
+              <div className="settings-card">
+                <label className="settings-field"><span>Engine</span>
+                  <select value={engine} disabled={busy} onChange={(e) => { const next = e.target.value as CortexEngine; if (confirmEngine(next, claudeAccount)) void applyEngine(() => api.cortexSetEngine(next)); }}>
+                    <option value="claude-fable">Claude Fable 5.2 (strongest; for Max and Ultra plans)</option>
+                    <option value="claude">Claude (Opus 5.5)</option>
+                    <option value="claude-sonnet">Claude Sonnet 5.5 (cheaper)</option>
+                    <option value="copilot">GitHub Copilot: Sonnet 5.5 (monthly credits)</option>
+                    <option value="freebuff">Freebuff (DeepSeek V4.1 Flash, experimental)</option>
+                    <option value="codex">Codex (GPT-5.6 Terra)</option>
+                  </select>
+                </label>
+                {claudeAccount && engine.startsWith("claude") && <p className="settings-note">Signed in with: {claudeAccount}.</p>}
+                <label className="settings-check"><input type="checkbox" checked={auto} disabled={busy} onChange={(e) => void applyEngine(() => api.cortexSetAuto(e.target.checked))} /><span>Switch automatically when Claude hits its limit: Copilot (Sonnet 5.5) until 85% of the month, then Freebuff. Back to Claude when its 5-hour window resets. Fable steps down to Opus at half of the week, and is never picked automatically.</span></label>
+                <label className="settings-check"><input type="checkbox" checked={wake} disabled={busy} onChange={(e) => void applyEngine(() => api.cortexSetWake(e.target.checked))} /><span>Wake Cortex when a job finishes (it rests instead of waiting)</span></label>
+                <label className="settings-check"><input type="checkbox" checked={compact} disabled={busy || !api.cortexSetCompact} onChange={(e) => { const on = e.target.checked; setCompact(on); void api.cortexSetCompact?.(on); }} /><span>Compact Cortex's context automatically when it is idle and over about 100k tokens (each call re-reads it)</span></label>
+                <label className="settings-check"><input type="checkbox" checked={orbOn} disabled={!api.orbSet} onChange={(e) => { const on = e.target.checked; setOrbOn(on); void api.orbSet?.(on); }} /><span>Show the floating status orb (always on top; click it to open Cortex, drag it to move)</span></label>
+                <p className="settings-note">Changing the engine restarts only the Cortex pane. The conversation does not carry over; .cortex/plan.md holds run state. Freebuff is experimental: it opens a Freebuff session on DeepSeek V4.1 Flash and spends plan hours; it temporarily adds Cortex to .agents/mcp.json and restores it when the engine changes.</p>
+              </div>
               <div className="settings-card" id="settings-connectors" aria-label="Editor connectors">
                 <div className="settings-card-head settings-card-head-row">
                   <div><h4>Editor connectors</h4><p>Read-only registration and reachability. Cortex does not rewrite Claude, Freebuff or project configuration here. “Ready” requires a successful reachability check; registered does not mean live.</p></div>
@@ -594,22 +614,6 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
                 <p className="settings-note">Unreal: <code>{about?.projectPath ? `${about.projectPath}\\.mcp.json` : "<project>\\.mcp.json"}</code>. Blender: Claude Desktop's <code>claude_desktop_config.json</code> (including the current Claude-Data profile) and Claude settings. Freebuff: its own <code>%USERPROFILE%\\.freebuff\\mcp.json</code>.</p>
                 <p className="settings-note">An editor that is closed is reported as offline, not as invalid configuration. Start Unreal or Blender only when the current work needs it.</p>
                 <p className="settings-note">Cortex can recover an appended Claude Desktop connector block for its own jobs, but that does not make the file valid or mean Claude Desktop can load it. If Claude Desktop itself ignores a connector, repair its JSON separately.</p>
-              </div>
-              <div className="settings-card">
-                <label className="settings-field"><span>Engine</span>
-                  <select value={engine} disabled={busy} onChange={(e) => void applyEngine(() => api.cortexSetEngine(e.target.value as CortexEngine))}>
-                    <option value="claude">Claude (Opus 5.5)</option>
-                    <option value="claude-sonnet">Claude Sonnet 5.5 (cheaper)</option>
-                    <option value="copilot">GitHub Copilot: Sonnet 5.5 (monthly credits)</option>
-                    <option value="freebuff">Freebuff (DeepSeek V4.1 Flash, experimental)</option>
-                    <option value="codex">Codex (GPT-5.6 Terra)</option>
-                  </select>
-                </label>
-                <label className="settings-check"><input type="checkbox" checked={auto} disabled={busy} onChange={(e) => void applyEngine(() => api.cortexSetAuto(e.target.checked))} /><span>Switch automatically when Claude hits its limit: Copilot (Sonnet 5.5) until 85% of the month, then Freebuff. Back to Claude when its 5-hour window resets.</span></label>
-                <label className="settings-check"><input type="checkbox" checked={wake} disabled={busy} onChange={(e) => void applyEngine(() => api.cortexSetWake(e.target.checked))} /><span>Wake Cortex when a job finishes (it rests instead of waiting)</span></label>
-                <label className="settings-check"><input type="checkbox" checked={compact} disabled={busy || !api.cortexSetCompact} onChange={(e) => { const on = e.target.checked; setCompact(on); void api.cortexSetCompact?.(on); }} /><span>Compact Cortex's context automatically when it is idle and over 135k tokens (each call re-reads it)</span></label>
-                <label className="settings-check"><input type="checkbox" checked={orbOn} disabled={!api.orbSet} onChange={(e) => { const on = e.target.checked; setOrbOn(on); void api.orbSet?.(on); }} /><span>Show the floating status orb (always on top; click it to open Cortex, drag it to move)</span></label>
-                <p className="settings-note">Changing the engine restarts only the Cortex pane. The conversation does not carry over; .cortex/plan.md holds run state. Freebuff is experimental: it opens a Freebuff session on DeepSeek V4.1 Flash and spends plan hours; it temporarily adds Cortex to .agents/mcp.json and restores it when the engine changes.</p>
               </div>
               <div className="settings-card" aria-label="Voice">
                 <div className="settings-card-head"><strong>Voice</strong></div>
@@ -678,7 +682,7 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
                 <div className="settings-actions"><SaveButton type="submit" ariaLabel="Save user name" dirty={userNameDirty} busy={busy} invalid={!userName.trim() || userName.trim().length > 50} hint="Enter a name of 1-50 characters">Save name</SaveButton></div>
               </form>
               <div className="settings-card">
-                <div className="settings-card-head"><h4>App updates</h4><p>Point at a folder holding latest.json and the installer. Empty turns checks off; nothing installs without clicking Restart to update.</p></div>
+                <div className="settings-card-head"><h4>App updates</h4><p>New versions come from the Cortex releases on GitHub, or from a folder or https URL that holds latest.json and the installer. Empty turns checks off; nothing installs without clicking Restart to update.</p></div>
                 <label className="settings-field"><span>Update source (folder or https URL)</span><input value={updSource} onChange={(e) => setUpdSource(e.target.value)} placeholder="https://github.com/owner/repo/releases/latest/download" autoComplete="off" spellCheck={false} /></label>
                 <p className="settings-status" aria-live="polite">{upd?.disabled ? "Updates off" : upd?.error ? `Check failed: ${upd.error}` : upd?.available ? `Cortex ${upd.latest?.version} available` : `Current ${upd?.current ?? "-"}`}</p>
                 {upd?.idleSession && <p className="settings-note">The Cortex session is idle. Updating closes it, then reopens your project with these settings.</p>}

@@ -3,6 +3,7 @@ node_modules/
 dist/
 build/
 coverage/
+.vite/
 *.tsbuildinfo
 
 # Secrets, keys and personal app data: never commit these
@@ -46,6 +47,9 @@ CORTEX.md
 /docs/screenshots/
 /restart.ps1
 /client/README.md
+/installer/README.md
+/docs/cortex-prompt-v2.md
+/electron/__tests__/cortex-template.test.js
 
 # Sound packs keep their own licences
 /voice/

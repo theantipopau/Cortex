@@ -50,3 +50,9 @@ test('no card with auto-switch on, on the Sonnet soft-limit advice, or for a dec
   t.decisions.answer(d.id, { optionId: '1' });
   assert.deepStrictEqual(t.answered, [false]);
 });
+
+test('a Fable limit asks about Opus; the half-week advice does not', () => {
+  const fable = { engine: 'claude-fable', auto: false, suggest: 'claude', sessionPct: 30 };
+  assert.strictEqual(mk(fable).card.check(), null);
+  assert.ok(mk({ ...fable, limitHit: true }).card.check());
+});

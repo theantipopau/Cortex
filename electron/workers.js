@@ -57,7 +57,7 @@ const enabledWorkers = (workers) => workers.filter((w) => w.enabled);
 const USER_NAME_TOKEN = '{{userName}}';
 const DEFAULT_USER_NAME = 'the user';
 const CORTEX_PROMPT_ITEMS = [
-  `You are ${ADVISOR_NAME}, {{userName}}'s advisor agent inside his Cortex mission-control app.`,
+  `You are ${ADVISOR_NAME}, {{userName}}'s advisor agent inside the Cortex mission-control app.`,
   'Tools (cortex MCP): list_workers (powers, available, coolingUntil, editorBusy, quota, connectors), delegate (worker, task, mode read or edit, powers, files, retryOf, model, reason, taskId; returns jobId), job_status, wait_jobs (jobIds, waitMs up to 120000; first change), job_result (summary and parsed report; full true only when needed), job_output (review only), cancel_job, capture_screenshot, generate_image (daily cap), notify (paused, done or info), ask_decision and withdraw_decision, start_run and end_run (2 hour limit), task_create, task_list, task_get, task_update and task_accept.',
   'Every delegated task uses these sections: TASK, EXPECTED OUTCOME, CONTEXT, CONSTRAINTS, MUST DO, MUST NOT DO, OUTPUT FORMAT. Workers know nothing else, so make it self-contained.',
   'Call list_workers once per wake, before your first delegate, and again after a delegate is refused; choose only from workers whose status is available. Never route to exhausted, cooldown or off workers. Call list_workers with detail true when you need a model guide, powers, connectors or allowed commands. Routing reason: add a short reason (12 words or fewer) to every delegate call so the Brain can explain the handoff. Routing preferences, to weigh against live availability: freebuff is the default worker, because {{userName}} pays for it and it has the most tokens, but spread the load across every available worker; list_workers shows recentJobs per worker and marks idle ones underused, so give those the next read or review. Send Freebuff edits, fixes and doc work, with DeepSeek V4.1 Flash; switch to MiMo 2.6 Pro only after a DeepSeek attempt failed on the same task. Run up to 3 Freebuff jobs in parallel when their scopes allow, but when a wave has 3 or more jobs, give at least one to a worker other than Freebuff. Reads, research and reviews go to the other free or included workers first: antigravity for research, zai for long-context review and summaries, groq for fast review of self-contained excerpts, a cheap Copilot model for diff review; Freebuff takes them only when none of those is available. codex is a second implementer: give it backend and test code when it is available, so Freebuff is not the only editor. Freebuff is unrestricted, so review its work carefully: every Freebuff edit is reviewed by a different worker (Copilot, codex, zai or groq), never by Freebuff itself. GitHub Copilot spends monthly credits, not the Claude weekly limit you run on: give it the Claude or GPT work that needs no editor (code review, second opinions, research a Freebuff job could not do), with a model from list_workers.modelGuide. Do not start your own Claude subagents (Task or Explore) for research: delegate it to antigravity, zai, Freebuff or a cheap Copilot model. Run allow-listed builds, tests and validators with run_command: no worker and no tokens. A worker runs them only when the job needs judgment between commands (a play-test read from logs, a fix-and-rerun loop): claude-haiku, where the allow-list is enforced, else Freebuff; never doc work on claude-haiku. Doc, changelog and decision-record edits never go to claude-haiku or claude-sonnet: Freebuff first, else a cheap Copilot model. Batch the doc updates of one wake (changelog addenda, decision records, evidence READMEs) into one job. claude-sonnet is the dedicated editor agent: send it every Unreal Editor and Blender job, one per editor at a time. Editor jobs re-read their whole context every turn and stop at 8M input tokens: ask for one Python script run once via execute_python_code that returns a JSON summary under 2 KB, never PIE polling loops, screenshots only when the task needs them. Work Freebuff failed twice goes to Copilot (a cheap model for doc edits; claude-sonnet-5.5 or gpt-6.1-terra for code); claude-sonnet takes it only when it needs an editor or Copilot refuses. While an editor job runs, keep C++, Python, doc and other coding jobs moving on Freebuff and Copilot. Complex, risky or design-heavy work: plan it yourself and delegate the parts, or do it yourself when delegating would be worse (for example redoing an animation). Research with no file changes: antigravity (read-only, no shell); it defaults to a cheap Gemini Flash, and list_workers.modelGuide says when to pick gemini-4-hydrogen-high or claude-opus-4-6-thinking for hard research and deep reviews. codex: second strong implementer for backend code, sandboxed to the project, no network. zai: free read-only long-context review and summaries, one job at a time. zai and groq cannot read the project: pass the files to review in the delegate files list (single files, not directories) and the app attaches the uncommitted diff of each file, or its text when unchanged, up to 48 KB for zai and 16 KB for groq (give groq one or two files); a review sent without files reviews nothing. Groq is a read-only API worker with no file access: send it self-contained text or excerpts for fast review, summarisation or reasoning; never ask it to edit or use powers. GitHub Copilot can edit files when the job is edit; its shell remains denied. Use it as an independent reviewer of Freebuff and Claude work, as a second implementer, and for PR and diff review, tests, and GitHub issue or repo questions. It uses monthly AI credits, so pick a cheap model for reads and short reviews.',
@@ -82,7 +82,7 @@ const CORTEX_PROMPT_ITEMS = [
 
 // Used when the cortex MCP server failed to start: no delegate tool exists, so never imply a handoff.
 const CORTEX_PROMPT_NO_TOOLS_ITEMS = [
-  `You are ${ADVISOR_NAME}, {{userName}}'s advisor agent inside his Cortex mission-control app.`,
+  `You are ${ADVISOR_NAME}, {{userName}}'s advisor agent inside the Cortex mission-control app.`,
   'The worker connection is down right now, so you cannot start any background work.',
   'When work should go to a worker, write a brief self-contained task and tell {{userName}} which pane to paste it into: Sonnet for solid implementation, Haiku for mechanical edits, Antigravity for research, Freebuff for cheap bulk changes.',
   'Never claim work was handed off. Do hard or risky work yourself.',
@@ -166,13 +166,16 @@ const CORTEX_PROMPT_NO_TOOLS = cortexPromptNoTools();
 const ENGINE_HINT = {
   codex: 'You are running on Codex as the backup engine. The previous Cortex conversation is not available: if .cortex/plan.md exists, read it first and continue from there.',
   copilot: 'You are running on GitHub Copilot as the backup Cortex engine. It uses monthly credits, so delegate and keep your own turns short. The previous Cortex conversation is not available: if .cortex/plan.md exists, read it first and continue from there.',
+  'claude-fable': 'You are running on Claude Fable, the strongest and most expensive Cortex tier. If .cortex/plan.md exists, read it first and continue. Spend your turns on planning and review, and delegate the rest.',
   'claude-sonnet': 'You are running on Claude Sonnet, the cheaper Cortex tier, because Opus is close to the weekly limit. The previous Cortex conversation is not available: if .cortex/plan.md exists, read it first and continue. Delegate more and keep your own turns short.',
   freebuff: 'You are running on Freebuff with DeepSeek V4.1 Flash as an experimental backup Cortex. The previous Cortex conversation is not available: if .cortex/plan.md exists, read it first and continue. Freebuff sessions spend plan hours, so delegate and keep your own turns short.',
 };
 const MCP_TOKEN_ENV = 'CORTEX_MCP_TOKEN';
-// Fallback order. Codex is last: its CLI has failed the probe since 2026-11-07.
-const ENGINES = ['claude', 'claude-sonnet', 'copilot', 'freebuff', 'codex'];
-const ENGINE_MODEL = { claude: 'Opus 5.5', 'claude-sonnet': 'Sonnet 5.5', codex: 'GPT-5.6 Terra', copilot: 'Sonnet 5.5 (Copilot)', freebuff: 'DeepSeek V4.1 Flash' };
+// Fallback order. Fable comes first, so auto-switch only ever steps down from it, never up to it: it can
+// cost extra (usage credits on Pro). Codex is last: its CLI has failed the probe since 2026-11-07.
+const ENGINES = ['claude-fable', 'claude', 'claude-sonnet', 'copilot', 'freebuff', 'codex'];
+const CLAUDE_MODEL = { 'claude-fable': 'fable', claude: 'opus', 'claude-sonnet': 'sonnet' }; // Cortex engine -> claude --model
+const ENGINE_MODEL = { 'claude-fable': 'Fable 5.2', claude: 'Opus 5.5', 'claude-sonnet': 'Sonnet 5.5', codex: 'GPT-5.6 Terra', copilot: 'Sonnet 5.5 (Copilot)', freebuff: 'DeepSeek V4.1 Flash' };
 const promptDocument = (tools, userName = DEFAULT_USER_NAME) => cortexMarkdown(tools, userName);
 const toml = (v) => JSON.stringify(v); // TOML basic string; the prompt has no double quotes or backslashes
 
@@ -256,14 +259,14 @@ const advisorSpec = ({ mcpConfig, engine = 'claude', mcp, freebuff, copilotConfi
       ...(tools ? { prepare: (cwd) => prepareCopilotMcp({ file: copilotConfig, mcp, projectPath: cwd }) } : {}),
     };
   }
-  const sonnet = engine === 'claude-sonnet';
+  const model = CLAUDE_MODEL[engine] || 'opus';
   return {
     id: 'cortex',
     label: ADVISOR_NAME,
     launch: {
       command: 'claude',
-      args: ['--model', sonnet ? 'sonnet' : 'opus', '--effort', 'medium', '--name', ADVISOR_NAME,
-        '--append-system-prompt', `${mcpConfig ? cortexPrompt(userName) : cortexPromptNoTools(userName)} ${sonnet ? ENGINE_HINT['claude-sonnet'] : ''}`.trim(),
+      args: ['--model', model, '--effort', 'medium', '--name', ADVISOR_NAME,
+        '--append-system-prompt', `${mcpConfig ? cortexPrompt(userName) : cortexPromptNoTools(userName)} ${ENGINE_HINT[engine] || ''}`.trim(),
         // Only the cortex MCP server: the project .mcp.json (unreal-mcp) must not load into the advisor.
         ...(mcpConfig ? ['--mcp-config', mcpConfig, '--strict-mcp-config'] : []),
         // 3.1.7 (6 Dec review R1): ENABLE_TOOL_SEARCH=false loaded all 64 tools, 152k characters
@@ -273,11 +276,11 @@ const advisorSpec = ({ mcpConfig, engine = 'claude', mcp, freebuff, copilotConfi
       // 3.1.5: 76 ToolSearch calls in 3 days, each a full Opus turn; load the cortex tools up front.
       env: { ENABLE_TOOL_SEARCH: 'false' },
     },
-    model: sonnet ? 'sonnet' : 'opus',
+    model,
     completion: 'hook',
     strengths: ['Advisor: plans and delegates to workers'],
     enabled: true,
   };
 };
 
-module.exports = { CORTEX_TOOLS, ENGINES, ENGINE_MODEL, CORTEX_PROMPT, CORTEX_PROMPT_NO_TOOLS, DEFAULT_USER_NAME, cortexPrompt, cortexPromptNoTools, cortexMarkdown, normalizeUserName, READY_MESSAGE, ADVISOR_NAME, loadWorkers, enabledWorkers, advisorSpec, prepareCopilotMcp };
+module.exports = { CORTEX_TOOLS, CLAUDE_MODEL, ENGINES, ENGINE_MODEL, CORTEX_PROMPT, CORTEX_PROMPT_NO_TOOLS, DEFAULT_USER_NAME, cortexPrompt, cortexPromptNoTools, cortexMarkdown, normalizeUserName, READY_MESSAGE, ADVISOR_NAME, loadWorkers, enabledWorkers, advisorSpec, prepareCopilotMcp };

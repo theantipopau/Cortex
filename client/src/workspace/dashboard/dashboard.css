@@ -1076,6 +1076,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .dash[data-engine="copilot"] { --dash-accent: #8ea2ff; }
 .dash[data-engine="freebuff"] { --dash-accent: #c08bff; }
 .dash[data-engine="codex"] { --dash-accent: #9fb4bd; }
+.dash[data-engine="claude-fable"] { --dash-accent: #f2c14e; }
 .dash[data-engine="claude-sonnet"] { --dash-accent: #ffa36b; }
 .dash .brain-core-ring, .dash .brain-core-shock { stroke: var(--dash-accent); transition: stroke var(--t-slow) var(--ease); }
 .dash .brain-core-inner { color: var(--dash-accent); }

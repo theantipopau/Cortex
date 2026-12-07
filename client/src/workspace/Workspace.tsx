@@ -38,7 +38,7 @@ const list = <T,>(v: T[] | { error: string } | null): T[] => (Array.isArray(v) ?
 const isDead = (s?: string) => s === "exited" || s === "error";
 const FINAL = new Set(["done", "no_changes", "no_output", "error", "timeout", "cancelled"]);
 const MAX_BUF = 1 << 20; // chars of buffered output per pane
-const ENGINE_MODEL = { claude: "Opus 5.5", "claude-sonnet": "Sonnet 5.5", codex: "GPT-5.6 Terra", copilot: "Sonnet 5.5 via Copilot", freebuff: "DeepSeek V4.1 Flash" } as const;
+const ENGINE_MODEL = { "claude-fable": "Fable 5.2", claude: "Opus 5.5", "claude-sonnet": "Sonnet 5.5", codex: "GPT-5.6 Terra", copilot: "Sonnet 5.5 via Copilot", freebuff: "DeepSeek V4.1 Flash" } as const;
 const CONN: ItemState[] = ["connected", "unreachable", "unauthorized", "not-configured", "loading", "off"];
 const PROJECT_KEY = "cortex.project";
 const EMPTY_WALL_CONFIG: WallConfig = { displayId: "", textScale: 1 };
@@ -385,7 +385,8 @@ export function Workspace({ api }: { api: OverlayApi }) {
   const suggestText = eng.suggest === "codex" ? "Claude limit reached: run Cortex on Codex?"
     : eng.suggest === "copilot" ? "Codex limit reached: run Cortex on GitHub Copilot?"
       : eng.suggest === "freebuff" ? "Codex limit reached: run Cortex on Freebuff?"
-        : eng.suggest === "claude-sonnet" ? "Opus is burning your week: run Cortex on Sonnet?"
+        : eng.suggest === "claude-sonnet" ? "Most of your Claude week is used: run Cortex on Sonnet?"
+          : eng.engine === "claude-fable" ? "Fable has used its share of your week: run Cortex on Opus?"
           : "Claude limit has reset: go back to Claude for Cortex?";
   const rows = rowsFrom(snaps);
   const used = new Set(rows.filter((r) => r.source === "claude-logs").flatMap((r) => r.skills));
@@ -517,7 +518,7 @@ export function Workspace({ api }: { api: OverlayApi }) {
         {eng.suggest && (
           <div className="ws-banner" role="status">
             <span>{suggestText}</span>
-            <button type="button" onClick={() => void api.cortexSetEngine(eng.suggest!)}>{eng.suggest === "claude" ? "Back to Claude" : "Switch"}</button>
+            <button type="button" onClick={() => void api.cortexSetEngine(eng.suggest!)}>{eng.suggest === "claude" && eng.engine !== "claude-fable" ? "Back to Claude" : "Switch"}</button>
             <button type="button" onClick={() => void api.cortexDismiss()}>Dismiss</button>
           </div>
         )}

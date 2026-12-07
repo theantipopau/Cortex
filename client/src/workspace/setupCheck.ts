@@ -1,6 +1,6 @@
-import type { ConnStatus, WorkerInfo } from "./api";
+import type { ConnStatus, CortexEngine, WorkerInfo } from "./api";
 
-export interface SetupRow { id: string; label: string; state: "ok" | "off" | "fix"; detail: string; fix: string | null; cmd?: string | null; signIn?: boolean }
+export interface SetupRow { id: string; label: string; state: "ok" | "off" | "fix"; detail: string; fix: string | null; cmd?: string | null; cmdLabel?: string; signIn?: boolean }
 
 // The command to copy for a missing CLI.
 const CMD: Record<string, string> = {
@@ -10,6 +10,19 @@ const CMD: Record<string, string> = {
   copilot: "npm install -g @github/copilot",
   freebuff: "npm install -g freebuff freebuff-mcp",
 };
+// The CLI's own sign-in. Cortex never sees the login: it happens between the CLI and the provider's page.
+const LOGIN: Record<string, string> = { "claude-sonnet": "claude auth login", "claude-haiku": "claude auth login", codex: "codex login" };
+/** The command that gets a missing or signed-out CLI worker going, or null. */
+export const fixCommand = (w: WorkerInfo): string | null => {
+  if (w.apiOnly) return null;
+  if (w.authFailed) return LOGIN[w.id] ?? null;
+  return w.available === false && !/missing credential/.test(w.reason ?? "") ? CMD[w.id] ?? null : null;
+};
+
+/** Fable can cost extra, so ask first unless the signed-in plan is known to include it. */
+export const confirmEngine = (next: CortexEngine, account?: string): boolean => next !== "claude-fable" || /^Claude (Max|Ultra) plan$/.test(account ?? "")
+  || window.confirm(`Run Cortex on Claude Fable?\n\nFable uses your allowance faster than Opus. Max and Ultra plans include it for up to half of the weekly limit. On Pro and standard Team seats, or with an API key, every message is charged on top of your plan.${account ? `\n\nSigned in with: ${account}.` : ""}`);
+
 // Workers whose own terminal pane signs in on first run.
 const SIGN_IN = new Set(["claude-sonnet", "claude-haiku", "codex", "copilot", "freebuff", "antigravity"]);
 
@@ -27,12 +40,12 @@ const HOW: Record<string, string> = {
 /** One row per enabled worker plus Home Assistant and the local model: what works, and what to do when it does not. */
 export function setupRows(workers: WorkerInfo[], ha: ConnStatus | null, llm: ConnStatus | null): SetupRow[] {
   const rows: SetupRow[] = workers.filter((w) => w.enabled).map((w) => {
-    if (w.authFailed) return { id: w.id, label: w.label, state: "fix", detail: /^signed out/.test(w.reason ?? "") ? "Signed out" : "Sign-in or key was refused", fix: w.apiOnly ? "Enter a new key in Providers." : "Open its terminal and sign in again.", signIn: !w.apiOnly && SIGN_IN.has(w.id) };
+    if (w.authFailed) return { id: w.id, label: w.label, state: "fix", detail: /^signed out/.test(w.reason ?? "") ? "Signed out" : "Sign-in or key was refused", fix: w.apiOnly ? "Enter a new key in Providers." : "Open its terminal and sign in again.", cmd: fixCommand(w), cmdLabel: "Copy sign-in command", signIn: !w.apiOnly && SIGN_IN.has(w.id) };
     if (w.available === false) {
       const missingKey = /missing credential/.test(w.reason ?? "");
-      return { id: w.id, label: w.label, state: "fix", detail: missingKey ? "No key saved" : /missing binary/.test(w.reason ?? "") ? "Not installed" : w.reason || "Not found on this PC", fix: missingKey || w.apiOnly ? "Add its key in Providers." : HOW[w.id] ?? null, cmd: missingKey || w.apiOnly ? null : CMD[w.id] ?? null };
+      return { id: w.id, label: w.label, state: "fix", detail: missingKey ? "No key saved" : /missing binary/.test(w.reason ?? "") ? "Not installed" : w.reason || "Not found on this PC", fix: missingKey || w.apiOnly ? "Add its key in Providers." : HOW[w.id] ?? null, cmd: fixCommand(w) };
     }
-    return { id: w.id, label: w.label, state: "ok", detail: w.apiOnly ? "Key saved" : "Installed", fix: null, signIn: SIGN_IN.has(w.id) };
+    return { id: w.id, label: w.label, state: "ok", detail: w.apiOnly ? "Key saved" : w.account ? `Signed in: ${w.account}` : "Installed", fix: null, signIn: SIGN_IN.has(w.id) };
   });
   const hs = ha?.status ?? "not-configured";
   const push = ha?.lastPush;

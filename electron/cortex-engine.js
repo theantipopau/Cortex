@@ -1,5 +1,5 @@
 'use strict';
-const { ENGINES, ENGINE_MODEL } = require('./workers');
+const { CLAUDE_MODEL, ENGINES, ENGINE_MODEL } = require('./workers');
 const { stripAnsi } = require('./usage-parse');
 const { reportedProblem } = require('./jobs');
 const { hasCortexReady } = require('./cortex-ready');
@@ -8,12 +8,16 @@ const { createHandshakeSubmitter, composerHasUnchangedDraft } = require('./corte
 // Only Claude Code's hard-limit messages. On 2026-11-09 the loose /limit reached/
 // matched Autopilot's own "[autopilot] ..." line, and "Approaching usage limit"
 // at 92% switched Cortex off Opus. Lines the app sends are skipped.
-const LIMIT_TEXT = /hit your (?:[\w-]+ )?limit|reached your (?:[\w-]+ )?(?:usage )?limit|(?:usage|5-hour|session|weekly|opus) limit reached|out of usage/i;
+const LIMIT_TEXT = /hit your (?:[\w-]+ )?limit|reached your (?:[\w-]+ )?(?:usage )?limit|(?:usage|5-hour|session|weekly|opus|fable) limit reached|out of usage/i;
 const LIMIT_SKIP = /approaching|\[(?:autopilot|cortex|decision)\]/i;
 const limitHit = (text) => text.split(/\r?\n/).some((l) => !LIMIT_SKIP.test(l) && LIMIT_TEXT.test(l));
 const IDLE_MS = 60000;
 const TICK_MS = 15000;
 const SOFT_PCT = 85; // Opus at this share of the shared week: offer the cheaper tier
+// Plans that include Fable include it for up to half the week; past that it is billed as usage credits.
+// Half of the whole week is the first point where Fable alone could have used its share.
+const FABLE_SOFT_PCT = 50;
+const SESSION_FULL_PCT = 95; // at this 5-hour reading a limit message is for every Claude model, not just Fable
 const WAKE_QUIET_MS = 10000; // legacy fallback only when no rendered screen is available
 const WAKE_BUSY_MS = 30 * 60 * 1000; // busy with a queued report: offer an interrupt, never take it
 const WAKE_BLOCKED_MS = 2 * 60 * 1000; // idle pane, text in the composer: tell the user, type nothing over it
@@ -71,7 +75,7 @@ const COMPACT_GAP_MS = 15 * 60 * 1000;
 const CLI_UPDATE_RE = /Update available!\s*Run:\s*([A-Za-z0-9 ._:@/-]{3,80}?)(?:\s{2,}|\r|\n|$)/;
 const FAILED_RETRY_MS = 30 * 60 * 1000;
 const FINAL = new Set(['done', 'no_changes', 'no_output', 'error', 'timeout', 'cancelled']);
-const isClaude = (e) => e === 'claude' || e === 'claude-sonnet';
+const isClaude = (e) => Object.hasOwn(CLAUDE_MODEL, e);
 const hasStartupWork = (text) => STARTUP_WORK.test(stripAnsi(String(text || '')));
 
 /**
@@ -103,6 +107,7 @@ function createCortexEngine({ store, restart, send, notify = async () => {}, wri
   const readingAt = { claude: 0, codex: 0, copilot: 0, freebuff: 0 };
   const failedUntil = new Map(); // engine -> time before which auto-switch will not try it again
   let weekFullSeen = false; // week was >= 100 while on a Claude tier, so "back to Claude" makes sense when it drops
+  let fablePastHalf = false; // the user picked Fable when the week was already past half: do not move them straight back
   let textHit = false;
   let textHitPct = null; // 5-hour reading when the limit text appeared
   let dismissedFor = null; // the suggestion the user said no to; a different target may still show
@@ -167,7 +172,7 @@ function createCortexEngine({ store, restart, send, notify = async () => {}, wri
 
   // Null means unknown, which never authorizes an automatic switch.
   const rawHeadroom = (target) => {
-    if (target === 'claude' || target === 'claude-sonnet') return weekPct === null ? null : 100 - weekPct;
+    if (isClaude(target)) return weekPct === null ? null : 100 - weekPct;
     if (target === 'codex') return codexPct === null ? null : 100 - codexPct;
     if (target === 'copilot') return copilotPct === null ? null : 100 - copilotPct;
     if (target === 'freebuff') return freebuffPct;
@@ -183,15 +188,20 @@ function createCortexEngine({ store, restart, send, notify = async () => {}, wri
     if (at && now() - at > READING_STALE_MS) return null;
     return rawHeadroom(target);
   };
-  // Sonnet shares Claude's 5-hour and weekly limits, so a hard hit on Opus skips it.
-  const nextWithRoom = (from, { skipSonnet = false } = {}) => (FORWARD[from] || []).find((e) => {
-    if (skipSonnet && e === 'claude-sonnet') return false;
+  // Every Claude tier shares the 5-hour and weekly limits, so a hard hit on one skips them all.
+  const nextWithRoom = (from, { skipClaude = false } = {}) => (FORWARD[from] || []).find((e) => {
+    if (skipClaude && isClaude(e)) return false;
     const h = headroom(e);
     return h !== null && h > 0;
   }) || null;
 
   const rawSuggest = () => {
-    if (isClaude(engine) && (weekFull() || textHit)) return nextWithRoom(engine, { skipSonnet: true });
+    if (engine === 'claude-fable' && !weekFull()) {
+      if (textHit && !(sessionPct >= SESSION_FULL_PCT)) return 'claude'; // Fable's own limit: Opus still has room
+      if (!textHit && weekPct >= SOFT_PCT) return 'claude-sonnet';
+      if (!textHit && weekPct >= FABLE_SOFT_PCT && !fablePastHalf) return 'claude';
+    }
+    if (isClaude(engine) && (weekFull() || textHit)) return nextWithRoom(engine, { skipClaude: true });
     if (engine === 'claude' && !weekFull() && weekPct !== null && weekPct >= SOFT_PCT) return 'claude-sonnet';
     if (!isClaude(engine) && lastSwitch && lastSwitch.why === 'limit reached' && sessionPct !== null && sessionPct < CLAUDE_BACK_PCT && !weekFull() && (headroom('claude') || 0) > 0) return 'claude';
     if (engine === 'copilot' && copilotPct !== null && copilotPct >= COPILOT_ENGINE_MAX) return nextWithRoom(engine);
@@ -227,6 +237,7 @@ function createCortexEngine({ store, restart, send, notify = async () => {}, wri
     opusMeter,
     subagents,
     sessionPct,
+    limitHit: textHit,
     lastSwitch,
   });
   // The waiting/confirmation counters change on every tick. Only those time-only
@@ -520,6 +531,7 @@ function createCortexEngine({ store, restart, send, notify = async () => {}, wri
     engine = next;
     resetStartup();
     textHit = false; textHitPct = null; dismissedFor = null;
+    fablePastHalf = next === 'claude-fable' && weekPct >= FABLE_SOFT_PCT;
     if (isClaude(next)) weekFullSeen = false;
     persist();
     try {
@@ -683,10 +695,10 @@ function createCortexEngine({ store, restart, send, notify = async () => {}, wri
     if (auto && target && ((FORWARD[engine] || []).includes(target) || back) && headroom(target) > 0 && quiet() >= IDLE_MS) {
       const from = engine;
       try {
-        const why = back ? 'Claude window reset' : engine === 'copilot' ? 'Copilot credits' : textHit ? 'limit reached' : weekFull() ? 'weekly limit' : 'weekly soft limit';
+        const why = back ? 'Claude window reset' : engine === 'copilot' ? 'Copilot credits' : textHit ? 'limit reached' : weekFull() ? 'weekly limit' : engine === 'claude-fable' ? 'Fable share of the week' : 'weekly soft limit';
         setEngine(target);
         lastSwitch = { from, to: target, why, at: now() };
-        void Promise.resolve(notify({ kind: 'info', message: back ? `Claude's 5-hour window has reset: Cortex is back on ${ENGINE_MODEL[target]}.` : `${ENGINE_MODEL[from]} limit reached: Cortex switched to ${ENGINE_MODEL[target]}.` })).catch(() => {});
+        void Promise.resolve(notify({ kind: 'info', message: back ? `Claude's 5-hour window has reset: Cortex is back on ${ENGINE_MODEL[target]}.` : `${ENGINE_MODEL[from]} ${why === 'Fable share of the week' ? 'has used its share of the week' : 'limit reached'}: Cortex switched to ${ENGINE_MODEL[target]}.` })).catch(() => {});
       } catch (e) {
         void Promise.resolve(notify({ kind: 'info', message: String(e && e.message ? e.message : e).slice(0, 300) })).catch(() => {});
       }

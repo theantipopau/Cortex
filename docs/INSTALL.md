@@ -1,12 +1,13 @@
 # Installing and updating Cortex Overlay
 
-Cortex Overlay is a per-user Windows app. The installer is
-`CortexOverlay-Setup-<version>.exe`: built into `installer\dist` and
-published with `latest.json` to the update folder (see **Publish an update**).
-To give it to someone else, send them that `.exe`; there are no public GitHub
-releases yet.
+Cortex Overlay is a per-user Windows app. Download
+`CortexOverlay-Setup-<version>.exe` from
+[the latest release](https://github.com/theantipopau/Cortex/releases/latest).
 
-## Before installing
+New to Cortex? Go to **Install**. The next section is for people who already
+have a copy.
+
+## Before upgrading by hand
 
 1. **Back up your data.** Quit Cortex Overlay, then copy
    `%APPDATA%\Cortex Overlay` to a safe folder. Paste `%APPDATA%` into File
@@ -44,7 +45,7 @@ another PC, because saved keys only decrypt for the Windows user who saved them.
 
 | Worker | Install | Sign in |
 |---|---|---|
-| Claude Sonnet / Haiku (and Cortex itself) | `winget install Anthropic.ClaudeCode` | run `claude` once and log in |
+| Claude Sonnet / Haiku (and Cortex itself) | `winget install Anthropic.ClaudeCode` | `claude auth login`, or nothing if Claude Code is already signed in on this PC |
 | Freebuff | `npm install -g freebuff freebuff-mcp` (needs Node.js) | run `freebuff` once in a terminal and log in |
 | Codex | `npm install -g @openai/codex` | `codex login` |
 | GitHub Copilot | `npm install -g @github/copilot` | run `copilot`, then `/login` |
@@ -52,6 +53,18 @@ another PC, because saved keys only decrypt for the Windows user who saved them.
 | Groq, Z.AI, Alibaba | nothing | paste the key in **Settings → Providers** |
 | Local LLM | llama.cpp `llama-server` on `127.0.0.1:8080` | none; Settings shows it connected |
 | Home Assistant (optional) | nothing | URL and a long-lived token in **Settings → Connections**, then pick the phone and press **Send test** |
+
+**Using your Claude plan.** Cortex runs the Claude Code on your PC with the
+sign-in it already has, so there is nothing to link. Setup check shows what it
+is signed in with. If it says **API key (billed per use)** and you want your
+plan instead, remove the key from **Settings → Providers** or from the
+`ANTHROPIC_API_KEY` environment variable, then run `claude auth login`.
+
+**Using Fable as Cortex.** Choose it in **Settings → Cortex → Engine**. Max and
+Ultra plans include Fable for up to half of the weekly limit; on Pro it is
+charged as usage credits from the first message. It needs a recent Claude Code:
+run `claude update` if Cortex does not start on Fable. Commands sent from Home
+Assistant use Opus while Cortex is on Fable.
 
 Workers that are not installed are simply not offered to Cortex. In Setup
 check, **Copy install command** puts the command on the clipboard; after
@@ -137,7 +150,15 @@ Answering on the desktop clears the phone notification. Only the question and th
 
 Older setups that used the `input_text.cortex_command` automation keep working ("decide D-29 1" still answers a card), but it is no longer needed.
 
-## Publish an update
+## Updates
+
+The app checks the GitHub releases at startup and every 24 hours, then shows
+the release notes. **Restart to update** verifies the download's SHA-256 and
+refuses while a pane, job or Autopilot run is active. Nothing installs until you
+click it. Change or clear the source in **Settings → Cortex → App updates**. Version 3.1.7 and
+older had no default source: install 3.1.8 once by hand.
+
+## Publish an update (maintainers)
 
 1. Raise `version` in `package.json` and update the installer version.
 2. From `installer`, run:
@@ -148,7 +169,7 @@ Older setups that used the `input_text.cortex_command` automation keep working (
 
    With no arguments it builds the client bundle, stages the app, installs
    production dependencies and compiles the installer.
-3. Publish the new installer and its `latest.json` to the default update folder,
+3. Publish the new installer and its `latest.json` to a folder, for example
    `D:\CortexReleases`:
 
    ```bat
@@ -158,10 +179,9 @@ Older setups that used the `input_text.cortex_command` automation keep working (
    The publish step copies `CortexOverlay-Setup-<version>.exe` and writes
    `latest.json` with the version, filename, SHA-256, date and notes. Keep both
    files together and do not rename the installer.
-4. In each installed app, set **Settings → Update source** to that same folder.
-   The app checks at startup and every 24 hours, then shows the release notes.
-   **Restart to update** verifies the SHA-256 and refuses while a pane, job or
-   Autopilot run is active. Nothing installs until the user clicks it.
+4. Attach both files to a GitHub release that is not marked as a pre-release:
+   the app reads `releases/latest/download`. For a private folder instead, set
+   that folder as the update source in each installed app.
 5. Check `%APPDATA%\Cortex Overlay\update.log` if a client does not see the
    release. Installed clients do not install a newer build automatically.
 

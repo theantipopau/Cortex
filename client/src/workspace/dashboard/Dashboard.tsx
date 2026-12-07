@@ -29,7 +29,8 @@ import {
 } from "./console";
 import tips from "./tips.json";
 import { GAUGE_PREF_EVENT, orderGauges, readPinnedGauges } from "./gauge-prefs";
-import type { RecentEvent } from "./model";
+import { providerMeta, type RecentEvent } from "./model";
+import { confirmEngine } from "../setupCheck";
 import { nowLine } from "./now-line";
 import { PanelBoundary } from "./PanelBoundary";
 import { SummaryView } from "./SummaryView";
@@ -880,7 +881,7 @@ export function Dashboard({
           </div>
           <div className="dash-centre-body">
             <PanelBoundary key={centerTab} name={centerTab === "brain" ? "Brain View" : centerTab === "summary" ? "Summary" : centerTab === "memory" ? "Memory" : centerTab === "system" ? "System" : centerTab === "timeline" ? "Timeline" : centerTab === "flow" ? "Resource Flow" : "Model Comparison"}>
-            {centerTab === "brain" && <BrainView model={model} core={{ engine: eng.engine === "claude" ? "Claude" : eng.engine === "claude-sonnet" ? "Sonnet" : eng.engine === "freebuff" ? "Freebuff" : eng.engine === "codex" ? "Codex" : "Copilot", model: model.engines.find((n) => n.active)?.model ?? "—", status, working: !!cortex.working, contextTokens: eng.contextTokens ?? null }} now={now} reducedMotion={reducedMotion} onStartJob={startHere} onTerminal={openTerminal} onOpenJob={openJob} onOpenCortex={() => showConsolePanel("chat")} ping={chatPing} jobs={jobs} subagents={eng.subagents ?? []} />}
+            {centerTab === "brain" && <BrainView model={model} core={{ engine: providerMeta(eng.engine).label, model: model.engines.find((n) => n.active)?.model ?? "—", status, working: !!cortex.working, contextTokens: eng.contextTokens ?? null }} now={now} reducedMotion={reducedMotion} onStartJob={startHere} onTerminal={openTerminal} onOpenJob={openJob} onOpenCortex={() => showConsolePanel("chat")} ping={chatPing} jobs={jobs} subagents={eng.subagents ?? []} />}
             {centerTab === "summary" && <SummaryView api={api} activeId={activeId ?? null} planText={planText} jobs={jobs} decisions={decisions} recentDecisions={recentDecisions} workers={workers} userName={userName} run={run} onOpenJob={openJob} onOpenInput={() => setLocalInputSignal((n) => n + 1)} />}
             {centerTab === "memory" && <MemoryView api={api} activeId={activeId ?? null} recentDecisions={recentDecisions} />}
             {centerTab === "system" && <SystemView api={api} telemetry={telemetry} />}
@@ -903,7 +904,7 @@ export function Dashboard({
           <div className="dash-console-top" ref={statusRef}>
             <button type="button" className="dash-console-head" aria-label="Cortex status details" aria-expanded={statusOpen} onClick={() => setStatusOpen((v) => !v)}>
               <ProviderBadge id={eng.engine} size={26} />
-              <span className="dash-console-engine"><strong>{eng.engine === "claude" ? "Claude" : eng.engine === "claude-sonnet" ? "Sonnet" : eng.engine === "freebuff" ? "Freebuff" : eng.engine === "codex" ? "Codex" : "Copilot"}</strong><span className="truncate">{summary.model}</span></span>
+              <span className="dash-console-engine"><strong>{providerMeta(eng.engine).label}</strong><span className="truncate">{summary.model}</span></span>
               <StatusPill value={status} title={statusTitle} tone={status === "READY" ? "ready" : status === "DELEGATING" ? "delegating" : status === "BLOCKED" || status === "UNCERTAIN" ? "blocked" : "switching"} />
               <span className="dash-console-count" title={`${summary.active} active jobs`}>{summary.active}</span>
               <i className={`dash-ha-dot ${summary.ha === "connected" ? "is-on" : ""}`} title={`Home Assistant ${summary.ha === "not-configured" ? "not configured" : summary.ha}`} />
@@ -938,8 +939,8 @@ export function Dashboard({
                 <header><span className="dash-eyebrow">Cortex status</span><StatusPill value={status} title={statusTitle} tone={status === "READY" ? "ready" : status === "DELEGATING" ? "delegating" : status === "BLOCKED" || status === "UNCERTAIN" ? "blocked" : "switching"} /></header>
                 <p className="dash-summary">{eng.startup === "initialising" ? "Initialising Cortex. The handshake was accepted; waiting for confirmation." : eng.startup === "uncertain" ? "Cortex handshake submission is uncertain. It retries only an unchanged idle draft." : summary.state === "delegating" ? "Cortex delegated work and is resting until reports arrive." : summary.state === "working" ? "Cortex is working in its terminal." : summary.state === "starting" ? "Cortex terminal is starting." : summary.state === "error" ? "Cortex terminal reported an error." : "Cortex is ready. No work is running."}</p>
                 <div className="dash-engine-pick">
-                  <label>Engine <span className="dash-select-wrap"><select aria-label="Cortex engine" value={eng.engine} onChange={(e) => { const next = e.target.value as typeof eng.engine; void Promise.resolve(api.cortexSetEngine(next)).catch(() => {}); }}>
-                    <option value="claude">Claude Opus</option><option value="claude-sonnet">Claude Sonnet</option><option value="copilot">Copilot</option><option value="freebuff">Freebuff</option><option value="codex">Codex</option>
+                  <label>Engine <span className="dash-select-wrap"><select aria-label="Cortex engine" value={eng.engine} onChange={(e) => { const next = e.target.value as typeof eng.engine; if (!confirmEngine(next, workers.find((w) => w.id === "claude-sonnet")?.account)) return; void Promise.resolve(api.cortexSetEngine(next)).catch(() => {}); }}>
+                    <option value="claude-fable">Claude Fable</option><option value="claude">Claude Opus</option><option value="claude-sonnet">Claude Sonnet</option><option value="copilot">Copilot</option><option value="freebuff">Freebuff</option><option value="codex">Codex</option>
                   </select><ChevronDown size={12} /></span></label>
                   <span className="dash-muted">{eng.auto ? "auto-switch on" : "auto-switch off"}{eng.lastSwitch ? ` · switched from ${eng.lastSwitch.from} ${agoShort(now - eng.lastSwitch.at)} ago (${eng.lastSwitch.why})` : ""}</span>
                 </div>

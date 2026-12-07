@@ -1,6 +1,6 @@
 {
   "name": "cortex-overlay",
-  "version": "3.1.7",
+  "version": "3.1.8",
   "description": "Cortex: a desktop mission control that plans with one AI agent and delegates to others.",
   "private": true,
   "type": "commonjs",

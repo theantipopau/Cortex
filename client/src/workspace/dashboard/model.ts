@@ -8,9 +8,10 @@ import { workerAvailability } from "../../../../shared/worker-state.mjs";
 export type NodeStatus = "idle" | "busy" | "cooldown" | "exhausted" | "off";
 export type NodeKind = "engine" | "worker" | "helper";
 
-/** Current Cortex fallback order. Display-only; routing remains in electron/workers.js. */
+/** Current Cortex fallback order. Display-only; Fable is drawn only while it runs Cortex, because nothing falls back to it. Routing remains in electron/workers.js. */
 export const ENGINE_ORDER: CortexEngine[] = ["claude", "claude-sonnet", "codex", "copilot", "freebuff"];
 export const ENGINE_MODEL: Record<CortexEngine, string> = {
+  "claude-fable": "Fable 5.2",
   claude: "Opus 5.5",
   "claude-sonnet": "Sonnet 5.5",
   codex: "GPT-5.6 Terra",
@@ -36,6 +37,7 @@ const catalogEntry = (id: string, catalog = providerCatalog) => catalog.find((c)
 
 // 3.1.6 look: no accent sits within 40° hue of brand violet or live mint (model.test.ts).
 export const PROVIDER: Record<string, ProviderMeta> = {
+  "claude-fable": { label: "Fable", accent: "#F2C14E", provider: "Anthropic", initials: "F", logo: "claude" },
   claude: { label: "Claude", accent: "#D97757", provider: "Anthropic", initials: "C", logo: "claude" },
   "claude-sonnet": { label: "Sonnet", accent: "#76D454", provider: "Anthropic", initials: "S", logo: "claude" },
   "claude-haiku": { label: "Haiku", accent: "#F5B942", provider: "Anthropic", initials: "H", logo: "claude" },
@@ -53,7 +55,7 @@ export const PROVIDER: Record<string, ProviderMeta> = {
 // tooltip and drawer. Config labels include parenthetical model names, so map
 // by id instead of trying to parse each display label.
 const SHORT_NODE_LABEL: Record<string, string> = {
-  claude: "Claude", "claude-sonnet": "Sonnet", "claude-haiku": "Haiku",
+  "claude-fable": "Fable", claude: "Claude", "claude-sonnet": "Sonnet", "claude-haiku": "Haiku",
   codex: "Codex", copilot: "Copilot", antigravity: "Antigravity",
   groq: "Groq", zai: "Z.AI", alibaba: "Alibaba", freebuff: "Freebuff", "local-llm": "Local LLM",
 };
@@ -121,7 +123,7 @@ export function quotaFor(worker: string, snaps: Record<string, Snapshot>, now = 
   let snap: Snapshot | undefined;
   let win: UsageWindow | undefined;
   let source = worker;
-  if (worker === "claude" || worker === "claude-sonnet" || worker === "claude-haiku") {
+  if (worker === "claude" || worker === "claude-fable" || worker === "claude-sonnet" || worker === "claude-haiku") {
     snap = pickClaude(snaps); win = weekOf(snap); source = snap?.source ?? "claude";
   } else if (worker === "antigravity") {
     snap = snaps["antigravity-usage"]; win = windowsOf(snap).find((w) => /gemini/i.test(w.label)) ?? windowsOf(snap).find((w) => pctOf(w) !== null); source = "antigravity-usage";
@@ -455,13 +457,13 @@ export function buildBrain({
 }): BrainModel {
   const byId = new Map(workers.map((w) => [w.id, w]));
   const cliKey = (id: string) => {
-    const key = id === "claude" || id === "claude-sonnet" || id === "claude-haiku" ? "claude" : id === "antigravity" ? "agy" : id;
+    const key = id === "claude" || id === "claude-fable" || id === "claude-sonnet" || id === "claude-haiku" ? "claude" : id === "antigravity" ? "agy" : id;
     return key;
   };
   const cliFor = (id: string) => cli.find((c) => c.id === cliKey(id))?.installed ?? null;
   const make = (id: string, kind: NodeKind, engine: boolean): BrainNode => {
     const w = byId.get(id);
-    const enabled = engine && id === "claude" ? true : !!w?.enabled;
+    const enabled = engine && (id === "claude" || id === "claude-fable") ? true : !!w?.enabled;
     const mine = jobs.filter((j) => j.worker === id).sort((a, b) => b.startedAt - a.startedAt);
     let q = quotaFor(id, snaps, now);
     const authFailed = !!w?.authFailed || q.authFailed || authFailureFor(id, jobs);
@@ -476,7 +478,7 @@ export function buildBrain({
     // Claude is one executable and one weekly quota. The engine has no worker
     // row of its own, so its health must come from the same Claude worker probe
     // as Sonnet/Haiku instead of defaulting to disconnected.
-    const representative = id === "claude" ? byId.get("claude-sonnet") || byId.get("claude-haiku") : w;
+    const representative = id === "claude" || id === "claude-fable" ? byId.get("claude-sonnet") || byId.get("claude-haiku") : w;
     // The executable probe is authoritative. The CLI list may still be loading,
     // so it must not turn a successful probe into a false failure.
     const connected = representative?.available !== false;
@@ -499,7 +501,7 @@ export function buildBrain({
         nodeState(id, jobs, { enabled, available: connected, reason: probeReason, authFailed, leftPct: q.leftPct, coolingUntil: cooldownUntil, now })),
     };
   };
-  const engines = ENGINE_ORDER.map((id) => make(id, "engine", true));
+  const engines = (eng.engine === "claude-fable" ? [eng.engine, ...ENGINE_ORDER] : ENGINE_ORDER).map((id) => make(id, "engine", true));
   const engineSet = new Set<string>(ENGINE_ORDER);
   const outer = workers.filter((w) => !engineSet.has(w.id) && w.id !== "groq").map((w) => make(w.id, "worker", false));
   const named = ["claude-haiku", "antigravity", "local-llm"];

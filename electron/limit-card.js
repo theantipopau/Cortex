@@ -16,7 +16,8 @@ function createLimitCard({ decisions, engine, labelOf = (e) => e, notify = async
       try { info = engine.info(); } catch { return null; }
       const target = info && info.suggest;
       // The weekly soft limit suggests Sonnet: that is advice, not an outage.
-      const hard = target && !info.auto && String(info.engine).startsWith('claude') && target !== 'claude-sonnet';
+      // Fable has its own limit, so there another Claude model is a real way out.
+      const hard = target && !info.auto && String(info.engine).startsWith('claude') && (!target.startsWith('claude') || info.limitHit === true);
       if (!hard) { if (!target) askedFor = null; return null; }
       if (askedFor === target) return null;
       askedFor = target;

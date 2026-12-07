@@ -33,7 +33,7 @@ test('codex is enabled as Codex (GPT-5.6 Terra)', () => {
 
 test('the supported forward engine order includes copilot before freebuff', () => {
   const { ENGINES } = require('../workers');
-  assert.deepStrictEqual(ENGINES, ['claude', 'claude-sonnet', 'copilot', 'freebuff', 'codex']);
+  assert.deepStrictEqual(ENGINES, ['claude-fable', 'claude', 'claude-sonnet', 'copilot', 'freebuff', 'codex']);
 });
 
 // 14 Nov: local-llm is enabled by default now that it runs over llama-server's HTTP API.

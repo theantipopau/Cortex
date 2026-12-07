@@ -56,7 +56,7 @@ const readJson = (file, fsModule) => JSON.parse(fsModule.readFileSync(file, 'utf
  * is active.
  */
 function createAppUpdate({
-  userData, getVersion, runner = null, ptyManager = null, runs = null, session = null,
+  userData, getVersion, defaultSource = '', runner = null, ptyManager = null, runs = null, session = null,
   isAdvisorBusy = () => false, closeIdleSession = null,
   spawn = nodeSpawn, quit = () => {}, emit = () => {}, now = Date.now,
   setTimer = setTimeout, setEvery = setInterval, clearTimer = clearTimeout, clearEvery = clearInterval,
@@ -68,7 +68,7 @@ function createAppUpdate({
     try { return readJson(storeFile, fsModule) || {}; } catch { return {}; }
   };
   const store = load();
-  let source = typeof store.folder === 'string' ? store.folder.trim() : '';
+  let source = typeof store.folder === 'string' ? store.folder.trim() : defaultSource; // a source saved as empty stays off
   let latest = null;
   let available = false;
   let error = null;
@@ -190,6 +190,7 @@ function createAppUpdate({
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const buf = Buffer.from(await r.arrayBuffer());
         if (buf.length > MAX_INSTALLER) throw new Error('the installer is too large');
+        fsModule.rmSync(path.dirname(installer), { recursive: true, force: true }); // only the newest installer is kept
         fsModule.mkdirSync(path.dirname(installer), { recursive: true });
         fsModule.writeFileSync(installer, buf);
       } catch (e) {

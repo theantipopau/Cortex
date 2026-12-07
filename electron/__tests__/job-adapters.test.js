@@ -1150,3 +1150,26 @@ test('freebuff still fails with the turn-limit message if no final reply arrives
     assert.ok(reads >= 2, 'it polled the chat while waiting');
   } finally { Date.now = realNow; }
 });
+
+test('probeWorkers says which plan a CLI uses, and keeps nothing else from the answer', async () => {
+  const account = async (claude, codex = 'Logged in using ChatGPT', opts = {}) => {
+    const execFile = (cmd, args, o, cb) => (args[0] === '--version' ? cb(null, '1.0') : cmd === 'claude' ? cb(null, JSON.stringify(claude)) : cb(null, '', codex));
+    const p = probeWorkers({ execFile, resolve: (c) => c, exists: () => false, launch: (cmd, args) => ({ command: cmd, args }), onSignIn: () => {}, ...opts });
+    await p.ready;
+    return [p.accountFor('claude-sonnet'), p.accountFor('codex')];
+  };
+  const on = { loggedIn: true, authMethod: 'claude.ai', email: 'a@example.com' };
+  assert.deepStrictEqual(await account({ ...on, subscriptionType: 'max' }), ['Claude Max plan', 'ChatGPT plan']);
+  assert.deepStrictEqual(await account(on, 'Logged in using an API key - sk-x'), ['Claude plan', 'API key (billed per use)']);
+  assert.deepStrictEqual(await account({ ...on, subscriptionType: 'a@example.com' }), ['Claude plan', 'ChatGPT plan']);
+  assert.strictEqual((await account({ ...on, authMethod: 'api_key' }))[0], 'API key (billed per use)');
+  assert.strictEqual((await account(on, '', { hasSavedKey: () => true }))[0], 'API key saved in Cortex (billed per use)');
+  assert.deepStrictEqual(await account({ loggedIn: false }, 'Not logged in'), ['', '']);
+});
+
+test('cortex-remote runs on Opus when Cortex is on Fable: headless Fable can bill without asking', async () => {
+  const f = fakeSpawn({ stdout: fx('claude-ok.jsonl') });
+  const ad = createAdapters({ spawn: f.spawn, resolve: (c) => c, env: HOST, platform: 'linux', remote: { prompt: 'P', getMcpConfig: () => null, getSession: () => null, setSession() {}, getEngine: () => 'claude-fable' } });
+  await ad['cortex-remote'].run({ task: 't', cwd: '/p', signal: sig(), onLine() {} });
+  assert.strictEqual(f.calls[0].args[f.calls[0].args.indexOf('--model') + 1], 'opus');
+});

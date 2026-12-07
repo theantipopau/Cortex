@@ -511,7 +511,7 @@ async function start(migration = null) {
       const had = apiAuth.get(w);
       if (ok) { if (had && had.source === 'cli-status') apiAuth.clear(w); } else if (!had) {
         const cli = w === 'codex' ? 'codex' : 'claude';
-        apiAuth.mark(w, { source: 'cli-status', reason: `signed out: run ${cli === 'codex' ? 'codex login' : cli} in a terminal to sign in` });
+        apiAuth.mark(w, { source: 'cli-status', reason: `signed out: run ${cli === 'codex' ? 'codex login' : 'claude auth login'} in a terminal to sign in` });
       }
     },
   }); // background --version and sign-in checks, no task text; never awaited
@@ -561,7 +561,7 @@ async function start(migration = null) {
   };
   const engineStore = fileStore({ file: path.join(app.getPath('userData'), 'cortex-engine.json') });
   const savedState = engineStore.get() || {};
-  if (savedState.auto === true && ENGINES.includes(savedState.engine) && savedState.engine !== 'claude') engineStore.set({ ...savedState, engine: 'claude' });
+  if (savedState.auto === true && ENGINES.includes(savedState.engine) && !['claude', 'claude-fable'].includes(savedState.engine)) engineStore.set({ ...savedState, engine: 'claude' });
   const savedEngine = (engineStore.get() || {}).engine;
   const initialEngine = ENGINES.includes(savedEngine) ? savedEngine : 'claude';
   cortexTrace?.event('session', { engine: initialEngine });
@@ -587,7 +587,7 @@ async function start(migration = null) {
       return free.length ? `Free seats: ${free.join(', ')}.` : '';
     },
     // An engine whose CLI failed the startup probe is never an auto-switch target.
-    isAvailable: (e) => probe.isAvailable(e === 'claude' ? 'claude-sonnet' : e),
+    isAvailable: (e) => probe.isAvailable(String(e).startsWith('claude') ? 'claude-sonnet' : e),
     notify: ({ message }) => notify({ kind: 'info', message }),
     resendHandshake: () => session.resendHandshake(),
     onWake: (event) => cortexTrace?.event('wake', event),
@@ -740,6 +740,7 @@ async function start(migration = null) {
   const updates = createAppUpdate({
     userData: dataDir,
     getVersion: () => app.getVersion(),
+    defaultSource: 'https://github.com/theantipopau/Cortex/releases/latest/download',
     runner, ptyManager, runs, session,
     isAdvisorBusy: () => {
       try { return cortexEngine.info().busy === true; } catch { return true; }
@@ -817,7 +818,7 @@ async function start(migration = null) {
     telemetry,
     cli, updates, setup, migration, cortexEngine, profile, ipcMain, ha, haRemote, llm, gemini, runner, runs, autopilot, readPlan: readPlanForWall, readSummary, orb, voice, netsys, neuralVoice, phone, phonePush, haVoice, haTools, assistant: phoneAssistant, cortexChat, readCortexDoc: (n) => (['CORTEX.md', 'plan.md', 'summary.md'].includes(n) ? readCortexDoc(n) : null), listCards: () => cards, setVoiceState: (s) => { voiceState = s === 'listening' || s === 'speaking' ? s : null; orb.refresh(); }, listEvidence: (n) => evidence.list(n),
     // Each run links to the newest job that wrote into its folder (its changedFiles), for the job's summary.
-    listEvidenceRuns: () => { const jobs = runner.list().filter((j) => Array.isArray(j.changedFiles)).sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0)); return evidence.runs().map((r) => { const j = jobs.find((x) => x.changedFiles.some((f) => String(f).replace(/\\/g, '/').startsWith(`${r.dir}/`))); return j ? { ...r, jobId: j.id, jobSummary: String(j.summary || '').replace(/\s+/g, ' ').slice(0, 300) } : r; }); }, openEvidence: async (rel) => { const abs = evidence.resolve(rel); if (!abs) return { error: 'not an evidence image' }; const err = await shell.openPath(abs); return err ? { error: err } : { ok: true }; }, getCortexMcp: cortexMcpForJob, getProjectPath: () => (session && session.allowedCwd()) || null, appInfo: () => ({ version: app.getVersion(), dataDir, isPackaged: app.isPackaged }), refreshUsage: async () => { await usageProbe.runOnce(); cachingSend('snapshot', readCodexUsage()); }, isAvailable: probe.isAvailable, workerProbeReason: probe.reasonFor, recheckWorkers: () => probe.recheck(), readMemory: (n) => inv.readMemory(n), installer, rescanInventory: () => inv.rescan(), session, projects, workers, ptyManager, send, freebuffModels: FREEBUFF_MODELS,
+    listEvidenceRuns: () => { const jobs = runner.list().filter((j) => Array.isArray(j.changedFiles)).sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0)); return evidence.runs().map((r) => { const j = jobs.find((x) => x.changedFiles.some((f) => String(f).replace(/\\/g, '/').startsWith(`${r.dir}/`))); return j ? { ...r, jobId: j.id, jobSummary: String(j.summary || '').replace(/\s+/g, ' ').slice(0, 300) } : r; }); }, openEvidence: async (rel) => { const abs = evidence.resolve(rel); if (!abs) return { error: 'not an evidence image' }; const err = await shell.openPath(abs); return err ? { error: err } : { ok: true }; }, getCortexMcp: cortexMcpForJob, getProjectPath: () => (session && session.allowedCwd()) || null, appInfo: () => ({ version: app.getVersion(), dataDir, isPackaged: app.isPackaged }), refreshUsage: async () => { await usageProbe.runOnce(); cachingSend('snapshot', readCodexUsage()); }, isAvailable: probe.isAvailable, workerProbeReason: probe.reasonFor, workerAccount: probe.accountFor, recheckWorkers: () => probe.recheck(), readMemory: (n) => inv.readMemory(n), installer, rescanInventory: () => inv.rescan(), session, projects, workers, ptyManager, send, freebuffModels: FREEBUFF_MODELS,
     groqKeys, groqSummary, groqSummaryStore, apiWorkerKeys, apiWorkerSettings, setApiWorkerEnabled, refreshConnectors: refreshConnectorDiagnostics,
     onApiWorkerConfigured: (id) => { void probeApiWorkerKey(id); },
     apiAuth, delegateJournal, tasks: taskStore, decisions, editorControl, cortexKey, openaiKey, haActions,

@@ -14,6 +14,7 @@ const { parseFreebuffUsage, parseFreebuffModel } = require('./usage-parse');
 const { chatModelFingerprint, createModelWitness, createChatTail } = require('./freebuff-chat');
 const { GROQ_MODELS, GROQ_DEFAULT_MODEL } = require('./groq');
 const { API_WORKERS, API_WORKER_IDS, apiChat } = require('./api-workers');
+const { CLAUDE_MODEL } = require('./workers');
 const MODEL_GUIDE = require('../shared/model-guide.json');
 
 const CODEX_FALLBACK = path.join(os.homedir(), 'AppData', 'Local', 'Programs', 'OpenAI', 'Codex', 'bin', 'codex.exe');
@@ -328,8 +329,9 @@ function createAdapters({
       const sid = remote.getSession();
       const mcp = remote.getMcpConfig();
       const engine = typeof remote.getEngine === 'function' ? remote.getEngine() : 'claude';
-      if (!['claude', 'claude-sonnet'].includes(engine)) throw new Error(`Home Assistant remote commands need the Claude or Sonnet Cortex engine; current engine is ${engine}.`);
-      const model = engine === 'claude-sonnet' ? 'sonnet' : 'opus';
+      if (!Object.hasOwn(CLAUDE_MODEL, engine)) throw new Error(`Home Assistant remote commands need the Claude or Sonnet Cortex engine; current engine is ${engine}.`);
+      // Headless Fable past the plan's share is billed to usage credits without asking, so a phone command uses Opus.
+      const model = engine === 'claude-fable' ? 'opus' : CLAUDE_MODEL[engine];
       const args = ['-p', '--model', model, '--effort', 'medium', '--output-format', 'stream-json', '--verbose',
         '--permission-mode', 'acceptEdits', '--setting-sources', 'user', '--append-system-prompt', remote.prompt,
         ...(mcp ? ['--mcp-config', mcp] : []), ...(sid ? ['--resume', sid] : [])];
@@ -856,9 +858,20 @@ function createAdapters({
 }
 
 // Installed is not signed in: a new user's Claude or Codex showed as ready until its first job failed.
+// Who pays for a signed-in CLI: the user's own plan, or an API key billed per use. Only these fixed words leave
+// the answer, never the account. subscriptionType is not in the CLI's documentation, so it may be missing.
+function claudeAccount(out) {
+  const method = (/"authMethod"\s*:\s*"([^"]*)"/.exec(out) || [])[1];
+  if (method === 'api_key' || method === 'api_key_helper') return 'API key (billed per use)';
+  if (method === 'third_party') return 'cloud provider';
+  const plan = (/"subscriptionType"\s*:\s*"(pro|max|ultra|team|enterprise)"/i.exec(out) || [])[1];
+  if (plan) return `Claude ${plan[0].toUpperCase()}${plan.slice(1).toLowerCase()} plan`;
+  return method === 'claude.ai' || method === 'oauth_token' ? 'Claude plan' : '';
+}
+const codexAccount = (out) => (/using ChatGPT/i.test(out) ? 'ChatGPT plan' : /using an API key/i.test(out) ? 'API key (billed per use)' : '');
 const SIGN_IN_CHECKS = Object.freeze([
-  { name: 'claude', args: ['auth', 'status'], workers: ['claude-sonnet', 'claude-haiku'], yes: /"loggedIn"\s*:\s*true/, no: /"loggedIn"\s*:\s*false/ },
-  { name: 'codex', args: ['login', 'status'], workers: ['codex'], yes: /^Logged in/m, no: /^Not logged in/m },
+  { name: 'claude', args: ['auth', 'status'], workers: ['claude-sonnet', 'claude-haiku'], yes: /"loggedIn"\s*:\s*true/, no: /"loggedIn"\s*:\s*false/, account: claudeAccount },
+  { name: 'codex', args: ['login', 'status'], workers: ['codex'], yes: /^Logged in/m, no: /^Not logged in/m, account: codexAccount },
 ]);
 
 // Which executable proves each worker is installed. Runs "<cmd> --version" once, in the background; never gets task text.
@@ -871,6 +884,7 @@ function probeWorkers({
 } = {}) {
   const cmds = { 'claude-sonnet': 'claude', 'claude-haiku': 'claude', codex: 'codex', antigravity: 'agy', copilot: 'copilot', freebuff: 'freebuff-mcp' };
   const status = {}; // worker -> { available, version? }
+  const accounts = {}; // worker -> what its CLI is signed in with, '' when unknown
   // API workers have no executable: a configured key is the only proof they can run.
   for (const id of API_WORKER_IDS) {
     try {
@@ -883,15 +897,15 @@ function probeWorkers({
     return name === 'codex' && (command === 'codex' || /\.(cmd|bat)$/i.test(command)) && exists(codexFallback) ? codexFallback : command;
   };
   const checkSignIns = () => Promise.all((onSignIn ? SIGN_IN_CHECKS : []).map((c) => new Promise((done) => {
-    const tell = (v) => { for (const w of c.workers) { try { onSignIn(w, v); } catch { /* display only */ } } done(); };
+    const tell = (v, account = '') => { for (const w of c.workers) { accounts[w] = v ? account : ''; try { onSignIn(w, v); } catch { /* display only */ } } done(); };
     try {
-      if (hasSavedKey(c.workers[0])) return tell(true);
+      if (hasSavedKey(c.workers[0])) return tell(true, 'API key saved in Cortex (billed per use)');
       if (status[c.workers[0]] && status[c.workers[0]].available === false) return done();
       const spec = launch(commandFor(c.name), c.args, { platform, comspec: comspec || 'cmd.exe', exists });
       // The answer can name the account: it is matched here and never kept or logged. Codex answers on stderr.
       execFile(spec.command, spec.args, { timeout: timeoutMs, windowsHide: true, ...(env ? { env } : {}), ...(spec.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}) }, (err, stdout, stderr) => {
         const out = `${stdout || ''}\n${stderr || ''}`;
-        if (c.no.test(out)) tell(false); else if (c.yes.test(out)) tell(true); else done(); // an older CLI without the command: unknown
+        if (c.no.test(out)) tell(false); else if (c.yes.test(out)) tell(true, c.account(out)); else done(); // an older CLI without the command: unknown
       });
     } catch { done(); }
   })));
@@ -912,7 +926,7 @@ function probeWorkers({
   // local-llm has no executable: llama-server answering /health (checked every 30 s) is the proof.
   const localUp = (w) => w === 'local-llm' && typeof localLlmUp === 'function';
   return {
-    status, ready, recheck: run, checkSignIns,
+    status, ready, recheck: run, checkSignIns, accountFor: (w) => accounts[w] || '',
     isAvailable: (w) => (localUp(w) ? !!localLlmUp() : !status[w] || status[w].available !== false),
     reasonFor: (w) => (localUp(w) ? (localLlmUp() ? '' : 'llama-server not reachable') : (status[w] && status[w].reason) || ''),
   };

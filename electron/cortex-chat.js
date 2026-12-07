@@ -9,7 +9,7 @@ const os = require('node:os');
 const MAX_MESSAGES = 200;
 const SCAN_BYTES = 4 * 1024 * 1024;
 const MAX_FILE = 64 * 1024 * 1024;
-const CORTEX_MODEL = /opus|sonnet/i; // Cortex runs on Opus or Sonnet; workers on Haiku and others
+const CORTEX_MODEL = /fable|opus|sonnet/i; // Cortex runs on Fable, Opus or Sonnet; workers on Haiku and others
 
 /** Claude Code's project folder name for a working directory: every non-alphanumeric character becomes "-". */
 const projectSlug = (cwd) => String(cwd).replace(/[^A-Za-z0-9]/g, '-');

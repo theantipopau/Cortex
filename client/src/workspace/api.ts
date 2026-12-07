@@ -19,6 +19,8 @@ export interface WorkerConnector {
 export interface WorkerInfo {
   id: string; label: string; enabled: boolean; available?: boolean; models?: string[]; strengths?: string[]; powers?: string[]; model?: string;
   apiOnly?: boolean; authFailed?: boolean; reason?: string;
+  /** What the CLI is signed in with, such as "Claude Max plan". Never an account name. */
+  account?: string;
   supportsUnreal?: boolean; unrealConnected?: boolean | null;
   supportsBlender?: boolean; blenderConnected?: boolean | null;
   connectors?: WorkerConnector[]; connectorPolicy?: string;
@@ -219,7 +221,7 @@ export interface UpdateState {
 }
 export interface UpdateInstallResult { ok: boolean; error?: string; version?: string }
 
-export type CortexEngine = "claude" | "claude-sonnet" | "codex" | "copilot" | "freebuff";
+export type CortexEngine = "claude-fable" | "claude" | "claude-sonnet" | "codex" | "copilot" | "freebuff";
 /** resting: workers are running and the pane is quiet, so Cortex is asleep between job reports. */
 export interface EngineInfo { engine: CortexEngine; auto: boolean; suggest: CortexEngine | null; wake?: boolean; resting?: boolean; jobs?: number; startup?: "idle" | "starting" | "initialising" | "uncertain" | "retrying" | "blocked" | "ready" | "error"; startupUnconfirmed?: boolean; startupEvidence?: "confirmation" | "idle-prompt" | null; startupDetail?: string | null; startupAccepted?: boolean; startupUncertain?: boolean; startupSubmissionEvidence?: "accepted-message" | "busy-turn" | "conversation-message" | "composer-cleared" | null; wakeQueued?: number; wakeWaitingMs?: number; wakeStalled?: boolean; wakeState?: "idle" | "submitting" | "waiting" | "stalled"; wakeAttempts?: number; wakeNeedsInterrupt?: boolean; wakeBlocked?: boolean; contextTokens?: number | null; compactAt?: number; cortexDown?: boolean; cliUpdate?: string | null; compact?: boolean; opusMeter?: { calls: number; cacheRead: number } | null; subagents?: { id: string; type: string; description: string; finished: boolean; at: number }[]; sessionPct?: number | null; lastSwitch?: { from: string; to: string; why: string; at: number } | null }
 export interface CortexTraceInfo { enabled: boolean; dir: string; file: string | null; error?: string | null }

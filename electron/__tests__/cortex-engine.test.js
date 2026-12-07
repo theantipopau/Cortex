@@ -892,3 +892,40 @@ test('the wake-count rule also waits for the floor (final review I2)', () => {
   assert.strictEqual(compactDue(128000, 30, 108000), true);
   assert.strictEqual(compactDue(70000, 30, null), true);
 });
+
+test('Fable: runs on --model fable, steps down to Opus at half the week, and is never an automatic target', () => {
+  const a = advisorSpec({ engine: 'claude-fable' });
+  assert.deepStrictEqual(a.launch.args.slice(0, 2), ['--model', 'fable']);
+  const t = mkAuto();
+  t.e.setEngine('claude-fable');
+  t.clock.t += 120000;
+  t.e.onSnapshot(at(week(40), t.clock.t));
+  assert.strictEqual(t.e.info().suggest, null);
+  t.e.onSnapshot(at(week(51), t.clock.t));
+  assert.deepStrictEqual(t.restarts, ['claude-fable', 'claude']);
+  assert.match(t.notes[0].message, /Fable 5\.2 has used its share of the week: Cortex switched to Opus 5\.5/);
+  t.clock.t += 120000;
+  t.e.onSnapshot(at(week(5), t.clock.t));
+  assert.deepStrictEqual(t.restarts, ['claude-fable', 'claude'], 'a new week does not bring Fable back by itself');
+  // Picked on purpose past half the week: stays until the 85% rule, which goes straight to Sonnet.
+  t.e.onSnapshot(at(week(60), t.clock.t));
+  t.e.setEngine('claude-fable');
+  t.clock.t += 120000;
+  t.e.onSnapshot(at(week(61), t.clock.t));
+  assert.strictEqual(t.e.info().engine, 'claude-fable');
+  t.e.onSnapshot(at(week(86), t.clock.t));
+  assert.strictEqual(t.e.info().engine, 'claude-sonnet');
+});
+
+test('Fable: its own limit offers Opus; a full 5-hour window skips every Claude tier', () => {
+  const t = mk({ engine: 'claude-fable' });
+  t.e.onSnapshot(week(20));
+  t.e.onSnapshot(codex(10));
+  t.e.onPaneData('cortex', 'Fable limit reached');
+  assert.deepStrictEqual([t.e.info().suggest, t.e.info().limitHit], ['claude', true]);
+  const full = mk({ engine: 'claude-fable' });
+  full.e.onSnapshot({ source: 'claude-pane-usage', data: { windows: [{ label: 'Claude · session (5-hour)', percentUsed: 100 }, { label: 'Claude · week', percentUsed: 20 }] } });
+  full.e.onSnapshot(codex(10));
+  full.e.onPaneData('cortex', "You've hit your session limit");
+  assert.strictEqual(full.e.info().suggest, 'codex');
+});

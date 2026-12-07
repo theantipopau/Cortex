@@ -201,3 +201,11 @@ test('an https source downloads the installer, checks its hash and refuses plain
   await bad.setSource('https://example.com/rel');
   assert.match((await bad.install()).error, /SHA-256/);
 });
+
+test('a fresh install checks the default source; a source cleared by the user stays off', () => {
+  const dir = tmp();
+  const mk = () => createAppUpdate({ userData: dir, getVersion: () => '2.4.5', defaultSource: 'https://example.com/rel' });
+  assert.strictEqual(mk().state().source, 'https://example.com/rel');
+  fs.writeFileSync(path.join(dir, 'update-source.json'), JSON.stringify({ folder: '' }));
+  assert.strictEqual(mk().state().disabled, true);
+});

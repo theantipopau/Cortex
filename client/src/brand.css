@@ -5,6 +5,7 @@
  * each entry with @fontsource, never fetched at runtime.
  */
 :root {
+  color-scheme: dark; /* scrollbars and native controls: white on a PC in light mode without it */
   --c-bg: #0c0d10;
   --c-panel: #121318;
   --c-raised: #15171c;

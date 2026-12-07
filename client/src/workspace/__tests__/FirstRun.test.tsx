@@ -39,4 +39,18 @@ describe("FirstRun", () => {
     expect(list.textContent).toBe("Codex signed out: run codex login in a terminal to sign in");
     expect(api.workersList).not.toHaveBeenCalled();
   });
+
+  it("gives a signed-out Claude user the CLI's own sign-in command, then shows the plan", async () => {
+    const claude = { id: "claude-sonnet", label: "Claude Sonnet", enabled: true, available: true };
+    const api = {
+      workersRecheck: vi.fn().mockResolvedValueOnce([{ ...claude, authFailed: true, reason: "signed out" }]).mockResolvedValue([{ ...claude, account: "Claude Max plan" }]),
+      clipboardWrite: vi.fn(async () => true),
+    };
+    render(<FirstRun api={api as unknown as OverlayApi} state={state} onDone={vi.fn()} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Copy command" }));
+    expect(api.clipboardWrite).toHaveBeenCalledWith("claude auth login");
+    await userEvent.click(screen.getByRole("button", { name: "Check again" }));
+    expect(await screen.findByText(/ready: Claude Max plan/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copy command" })).toBeNull();
+  });
 });

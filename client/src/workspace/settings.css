@@ -100,7 +100,7 @@
 }
 .settings-error span { flex: 1; overflow-wrap: anywhere; }
 .settings-error button { all: unset; color: var(--st-crit); cursor: pointer; line-height: 1; }
-.settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 188px minmax(0, 1fr); }
+.settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 188px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .settings-nav {
   min-height: 0;
   overflow: auto;
@@ -142,9 +142,11 @@
   display: grid;
   align-content: start;
   gap: 18px;
-  padding: 20px 22px 70vh;
+  padding: 20px 22px 0;
   scrollbar-width: thin;
 }
+/* Room to scroll the last section to the top. Not padding: a box cannot shrink below its padding, so it slid under the footer. */
+.settings-content::after { content: ""; height: 60vh; }
 .settings-section { display: grid; gap: 10px; scroll-margin-top: 12px; }
 .settings-section + .settings-section { padding-top: 18px; border-top: 1px solid var(--st-line-soft); }
 .settings-section-head { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; gap: 9px; }
@@ -342,7 +344,7 @@
     border-bottom: 1px solid var(--st-line-soft);
   }
   .settings-nav-title { display: none; }
-  .settings-content { padding: 16px 16px 70vh; }
+  .settings-content { padding: 16px 16px 0; }
   .settings-grid { grid-template-columns: 1fr; }
   .settings-head { padding: 16px; }
   .settings-foot { padding: 11px 16px; }

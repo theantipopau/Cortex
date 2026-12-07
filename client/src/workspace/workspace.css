@@ -277,13 +277,16 @@ html.is-wall { font-size: clamp(16px, calc(.35vw + .55vh), 30px); }
 
 /* first-run setup */
 .firstrun-backdrop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 1rem; background: rgba(3, 8, 14, .72); backdrop-filter: blur(6px); }
-.firstrun { width: min(30rem, 100%); display: grid; gap: .75rem; padding: 1.2rem; border: 1px solid var(--line); border-radius: 10px; background: #121318; box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, .5); }
-.firstrun h2 { margin: 0; font: 600 1.1rem var(--mono); color: var(--text); }
-.firstrun-sub { margin: 0; color: var(--dim); font: .8rem/1.5 var(--mono); }
+.firstrun { width: min(34rem, 100%); max-height: calc(100dvh - 2rem); overflow: auto; display: grid; gap: .75rem; padding: 1.2rem; border: 1px solid var(--line); border-radius: 10px; background: #121318; box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, .5); }
+.firstrun h2 { margin: 0; font: 600 1.25rem var(--font-display); color: var(--c-text); }
+.firstrun-sub { margin: 0; color: var(--c-dim); font: .8rem/1.5 var(--font-ui); }
+.firstrun-check { justify-self: start; }
 .firstrun-folder { display: flex; gap: .4rem; }
 .firstrun-folder input { flex: 1; min-width: 0; }
-.firstrun-tools { margin: 0; padding: 0; list-style: none; display: grid; gap: .2rem; max-height: 10rem; overflow: auto; font: .78rem/1.4 var(--mono); color: var(--dim); }
-.firstrun-tools b { color: var(--text); font-weight: 600; }
+.firstrun-tools { margin: 0; padding: 0; list-style: none; display: grid; gap: .2rem; max-height: 10rem; overflow: auto; font: .8rem/1.45 var(--font-ui); color: var(--c-dim); }
+.firstrun-claude { display: grid; grid-template-columns: 1fr auto; gap: .6rem; align-items: center; padding: .6rem .7rem; border: 1px solid var(--c-line-strong); border-radius: 8px; }
+.firstrun-claude b, .firstrun-claude code { color: var(--c-text); }
+.firstrun-tools b { color: var(--c-text); font-weight: 600; }
 .firstrun-tools li[data-ok="1"]::before { content: "● "; color: var(--ok, #3ddc97); }
 .firstrun-tools li[data-ok="0"]::before { content: "○ "; color: var(--dim); }
 .ws-banner span { flex: 1; }
