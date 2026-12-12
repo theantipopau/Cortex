@@ -23,7 +23,9 @@ public static class CortexCred {
 Add-Type -TypeDefinition $sig
 [Console]::Out.Write([CortexCred]::Read($env:CORTEX_CRED_TARGET))`;
 
-function readFreebuffToken({ execFile = childProcess.execFile, home = os.homedir() } = {}) {
+function readFreebuffToken({ execFile = childProcess.execFile, home = os.homedir(), platform = process.platform } = {}) {
+  // The token sits in Windows Credential Manager; elsewhere the balance is simply not shown.
+  if (platform !== 'win32') return Promise.resolve(null);
   const target = `freebuff-cli/${path.join(home, '.config', 'manicode', 'credentials.json')}`;
   const encoded = Buffer.from(CRED_PS, 'utf16le').toString('base64');
   return new Promise((resolve) => {

@@ -18,6 +18,9 @@ const CLI_DOWN_MAX_MS = 60 * 60 * 1000;
 const COOLDOWN_MS = 10 * 60 * 1000;
 const BILLING_RE = /check your plan and billing|insufficient_quota|billing details/i;
 const BILLING_COOLDOWN_MS = 6 * 60 * 60 * 1000;
+// 7 Dec: Z.AI was "overloaded" at 09:03 and again at 09:15. A limit with no stated reset doubles on each repeat.
+const RATE_MAX_MS = 2 * 60 * 60 * 1000;
+const BILLING_MAX_MS = 24 * 60 * 60 * 1000;
 const MAX_ATTEMPTS = 3;
 const MAX_SCOPED_EDITS = 2;
 const MAX_FREEBUFF = 3; // each Freebuff job is its own bridge process and burns session hours
@@ -320,6 +323,7 @@ function createJobRunner({
     return h ? { ...h, degraded: h.count >= 2 } : { count: 0, degraded: false, reason: '' };
   };
   const cooldowns = new Map(); // worker -> until (ms)
+  const rateStrikes = new Map(); // worker -> rate limits in a row, reset by any job that ends without one
   let cliDownCount = 0; // Freebuff start failures in a row (FREEBUFF_CLI_NOT_READY)
   const coolingUntil = (w) => {
     const u = cooldowns.get(w);
@@ -504,6 +508,7 @@ function createJobRunner({
       workerHealth.delete(job.worker);
     }
     if (job.worker === 'freebuff' && job.state !== 'error' && job.state !== 'cancelled') cliDownCount = 0; // the CLI started
+    if (FINAL.has(job.state) && job.state !== 'error' && job.state !== 'cancelled') rateStrikes.delete(job.worker);
     if (job.state === 'error' && (RATE_RE.test(job.error || '') || (job.rateLimit && job.rateLimit.status === 429))) {
       // A quota error that names its reset ("Resets in 71h44m5s", Antigravity 30 Nov) cools until then:
       // 10 minutes would tell Cortex the worker was free again, only for the next job to fail the same way.
@@ -513,13 +518,16 @@ function createJobRunner({
       // A billing quota (Codex 1 Dec: "Quota exceeded. Check your plan and billing details.") does not come back in
       // 10 minutes: cool for 6 hours and end quietly, so Cortex is not woken just to fail the same way.
       const billing = retry === null && BILLING_RE.test(job.error || '');
-      const cooldownMs = billing ? BILLING_COOLDOWN_MS : retry === null ? COOLDOWN_MS : Math.max(0, retry);
+      const strikes = (rateStrikes.get(job.worker) || 0) + 1;
+      rateStrikes.set(job.worker, strikes);
+      const grow = (base, max) => Math.min(base * 2 ** (strikes - 1), max);
+      const cooldownMs = billing ? grow(BILLING_COOLDOWN_MS, BILLING_MAX_MS) : retry === null ? grow(COOLDOWN_MS, RATE_MAX_MS) : Math.max(0, retry);
       const start = now();
       const until = start + cooldownMs;
       job.cooldownStart = start;
       job.cooldownUntil = until;
       cooldowns.set(job.worker, until);
-      scheduleCooldownEnd(job.worker, until, { quiet: billing });
+      scheduleCooldownEnd(job.worker, until, { quiet: billing || strikes > 1 });
       if (job.rateLimit) {
         const body = String(job.rateLimit.body || '').replace(/\s+/g, ' ').slice(0, 600);
         appendJobLog(job.id, `[rate-limit] status=${job.rateLimit.status} retry-after=${job.rateLimit.retryAfter || '(none)'} request-id=${job.rateLimit.requestId || '(none)'} body=${body || '(empty)'}\n`);

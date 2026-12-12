@@ -1,0 +1,26 @@
+# Runs the tests on Windows, macOS and Linux for every push and pull request.
+# Cortex ships for Windows today; the macOS and Linux runs show what still breaks there.
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # node-pty has no Linux prebuild, so npm builds it from source (the runner has python, make and g++).
+      - run: npm install
+      - run: npm run test:electron
+      - run: npm run typecheck:client
+      - run: npm run test:client

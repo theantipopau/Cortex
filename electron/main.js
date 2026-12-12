@@ -1,6 +1,7 @@
 'use strict';
 const path = require('node:path');
 const os = require('node:os');
+require('./shell-path').fixPath(); // macOS and Linux: before anything looks for a CLI
 const { app, BrowserWindow, Notification, Tray, Menu, globalShortcut, ipcMain, dialog, safeStorage, nativeImage, desktopCapturer, shell, screen, session: electronSession, protocol, net } = require('electron');
 // Full-size evidence images, GIFs and videos for the Summary tab; the handler serves only files inside
 // the project's evidence folders (registered before ready so <video> can stream with range requests).
@@ -37,7 +38,8 @@ const { createCortexChat } = require('./cortex-chat');
 const { createNeuralVoice } = require('./neural-voice');
 const { createVoice } = require('./voice');
 const { createEditorControl, createEditorIdleCloser, createUnrealSaver, lastEditorJobClean, staleEditorChange, LABEL: EDITOR_LABEL } = require('./editor-control');
-const APP_ICON = path.join(__dirname, 'assets', 'cortex.ico');
+// .ico is Windows-only; the other systems take a PNG (the tray shrinks it to its own size).
+const APP_ICON = path.join(__dirname, 'assets', process.platform === 'win32' ? 'cortex.ico' : 'cortex-512.png');
 const { createProjectStore } = require('./projects');
 const { createPtyManager, nodePtySpawn } = require('./pty-manager');
 const { attachPaneScreen } = require('./cortex-screen');
@@ -740,7 +742,8 @@ async function start(migration = null) {
   const updates = createAppUpdate({
     userData: dataDir,
     getVersion: () => app.getVersion(),
-    defaultSource: 'https://github.com/theantipopau/Cortex/releases/latest/download',
+    // The GitHub releases carry a Windows installer only; Mac and Linux builds update by hand for now.
+    defaultSource: process.platform === 'win32' ? 'https://github.com/theantipopau/Cortex/releases/latest/download' : '',
     runner, ptyManager, runs, session,
     isAdvisorBusy: () => {
       try { return cortexEngine.info().busy === true; } catch { return true; }
@@ -989,7 +992,8 @@ async function start(migration = null) {
     if (!quitting) { e.preventDefault(); win.hide(); }
   });
 
-  tray = new Tray(nativeImage.createFromPath(APP_ICON));
+  const trayImage = nativeImage.createFromPath(APP_ICON);
+  tray = new Tray(process.platform === 'win32' ? trayImage : trayImage.resize({ width: process.platform === 'darwin' ? 18 : 22 }));
   tray.setToolTip('Cortex');
   const loginArgs = [app.getAppPath()]; // electron.exe needs the app path to relaunch this app
   const menu = () => Menu.buildFromTemplate([
@@ -997,7 +1001,7 @@ async function start(migration = null) {
     { label: 'Wall Display', click: () => openWall() },
     { label: 'Close Wall Display', enabled: !!wall.status().open, click: () => { wall.close({ reason: 'user' }); } },
     {
-      label: 'Start with Windows', type: 'checkbox',
+      label: process.platform === 'darwin' ? 'Open at login' : 'Start with Windows', type: 'checkbox', visible: process.platform !== 'linux', // Electron has no login item on Linux
       checked: app.getLoginItemSettings({ args: loginArgs }).openAtLogin,
       click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked, args: loginArgs }),
     },

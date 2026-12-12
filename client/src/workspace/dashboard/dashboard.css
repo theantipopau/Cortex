@@ -468,7 +468,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .brain-badge-status-icon svg { display: block; }
 .brain-badge-cortex rect { fill: rgba(167, 139, 250, .16); stroke: rgba(167, 139, 250, .6); stroke-width: .7; }
 .brain-badge-cortex text { fill: var(--dash-brand); font-family: var(--dash-mono); font-weight: 700; letter-spacing: .08em; }
-.brain-compact-name { width: 100%; height: 100%; white-space: nowrap; text-align: center; color: var(--dash-text); font-family: var(--dash-sans); font-weight: 700; }
+.brain-compact-name { width: 100%; height: 100%; white-space: nowrap; text-align: center; color: var(--dash-text); font-family: var(--dash-sans); font-weight: 700; text-shadow: 0 0 2px var(--c-bg), 0 0 3px var(--c-bg), 0 0 5px var(--c-bg); } /* the node's own arm runs behind its name */
 .brain-legend-btn { height: 25px; padding: 0 9px; color: var(--dash-dim); background: transparent; border: 1px solid var(--dash-line); border-radius: 5px; font: 12px var(--dash-mono); cursor: pointer; }
 .brain-legend-btn:hover, .brain-legend-btn[aria-expanded="true"] { color: var(--dash-brand); border-color: var(--dash-brand); background: var(--dash-brand-soft); }
 .brain-legend-popover { flex: none; display: flex; flex-wrap: wrap; gap: 5px; padding: 6px 13px; border-bottom: 1px solid var(--dash-line-soft); background: rgba(12, 13, 16, .94); }
@@ -1527,8 +1527,9 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 /* 3.1.6 Orbit core: gradient ring, one soft glow, the mark and one state line. */
 .dash .brain-core-ring { stroke: url(#brain-core-stroke); stroke-width: 2; filter: drop-shadow(0 0 10px rgba(167, 139, 250, .28)); }
 .brain-core-mark { display: block; margin: auto; }
-.brain-core-state { fill: var(--dash-dim); font: 600 12px/1 var(--font-mono); letter-spacing: .08em; text-anchor: middle; }
-.brain-core-subagents { fill: var(--dash-brand); font: 500 12px/1 var(--font-ui); text-anchor: middle; }
+.brain-core-state { fill: var(--dash-dim); font: 600 12px/1 var(--font-mono); letter-spacing: .08em; text-anchor: middle; paint-order: stroke; stroke: var(--c-bg); stroke-width: 4px; stroke-linejoin: round; }
+.brain-core-caption { pointer-events: none; }
+.brain-core-subagents { fill: var(--dash-brand); font: 500 12px/1 var(--font-ui); text-anchor: middle; paint-order: stroke; stroke: var(--c-bg); stroke-width: 4px; stroke-linejoin: round; }
 
 /* 3.1.6 Orbit arms: one pulse per running job, core to worker, and one label. Static dots under reduced motion. */
 .brain-pulse { offset-rotate: 0deg; pointer-events: none; animation: brain-pulse 2.7s linear infinite; }

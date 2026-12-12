@@ -164,7 +164,10 @@ describe("the Cortex core (Orbit)", () => {
     const { container } = render(<BrainView model={model} core={{ engine: "Claude", model: "Opus 5.5", status: "DELEGATING" }} now={NOW} onStartJob={noop} onTerminal={noop} onOpenJob={noop} />);
     const core = container.querySelector(".brain-core")!;
     expect(core.querySelector("svg[data-variant] [data-part='core']")).not.toBeNull();
-    expect(core.querySelector(".brain-core-state")).toHaveTextContent(/^DELEGATING · OPUS/);
+    // The state line is drawn after the arms (its own group), so no arm strikes through it.
+    expect(container.querySelector(".brain-core-caption .brain-core-state")).toHaveTextContent(/^DELEGATING · OPUS/);
+    const order = [...container.querySelectorAll(".brain-arm, .brain-core-caption")].map((el) => el.classList.contains("brain-core-caption"));
+    expect(order[order.length - 1]).toBe(true);
     expect(core.querySelector(".brain-core-ring")).not.toBeNull();
   });
 

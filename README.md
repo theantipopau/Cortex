@@ -112,6 +112,14 @@ npm run electron
 
 `installer\build-installer.cmd` builds the installer.
 
+### macOS and Linux (early)
+
+There is no Mac or Linux installer yet. Cortex can run from source on both with the same three commands. Expect rough edges:
+
+- Updates, the Freebuff balance and closing Unreal or Blender for you are Windows-only for now.
+- On Linux, saved API keys need a desktop keyring (GNOME Keyring or KWallet).
+- The tests run on Windows, macOS and Linux for every push (`.github/workflows/ci.yml`).
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

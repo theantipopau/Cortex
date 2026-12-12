@@ -1140,3 +1140,26 @@ test('a Freebuff job records the model its footer showed as modelActive', async 
   await tick(); await tick();
   assert.strictEqual(runner.get(j.id).modelActive, 'DeepSeek V4.1 Flash Fast');
 });
+
+test('a repeated rate limit with no stated reset cools longer each time; a finished job resets it', async () => {
+  // 7 Dec: Z.AI "overloaded" (429) at 09:03 and again at 09:15, each time cooled for 10 minutes only.
+  const { runner, a, clock } = mk();
+  const ended = [];
+  runner.onCooldownEnd((worker) => ended.push(worker));
+  const fail = async (i) => {
+    const j = runner.start({ worker: 'w', task: 't', mode: 'read' });
+    await tick();
+    a.runs[i].reject(new Error('w rate limit (429): the service may be temporarily overloaded'));
+    await tick();
+    const ms = j.cooldownUntil - j.cooldownStart;
+    clock.advance(ms);
+    return ms;
+  };
+  assert.deepStrictEqual([await fail(0), await fail(1), await fail(2)], [10, 20, 40].map((m) => m * 60000));
+  assert.deepStrictEqual(ended, ['w'], 'only the first cooldown wakes Cortex');
+  runner.start({ worker: 'w', task: 't', mode: 'read' });
+  await tick();
+  a.runs[3].resolve({ result: 'ok' });
+  await tick();
+  assert.strictEqual(await fail(4), 10 * 60000);
+});

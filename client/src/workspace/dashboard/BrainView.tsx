@@ -151,8 +151,11 @@ function Arm({ node, link, live, taken, placement, center, coreRadius, index, no
     }
     return null;
   };
-  const short = live.length > 1 ? `${live.length} jobs` : full.split(" · ").pop() ?? "";
-  const pick = full ? ((a) => (a ? { text: full, at: a } : ((b) => (b ? { text: short, at: b } : undefined))(spot(short))))(spot(full)) : undefined;
+  // A bare "4m" said nothing about the job; a short task name comes before it.
+  const time = full.split(" · ").pop() ?? "";
+  const tries = !full ? [] : live.length > 1 ? [full, `${live.length} jobs`] : [full, `${cutOnWord(live[0]!.task || "job", 14)} · ${time}`, time];
+  let pick: { text: string; at: { x: number; y: number; anchor: "middle" | "start" | "end" } } | undefined;
+  for (const text of tries) { const a = spot(text); if (a) { pick = { text, at: a }; break; } }
   const label = pick?.text ?? ""; const at = pick?.at ?? { x: 0, y: 0, anchor: "middle" as const };
   return (
     <g className={`brain-arm${busy ? " is-busy" : ""}${unavailable ? " is-unavailable" : ""}${node.active ? " is-active" : ""}${link?.mode === "read" ? " is-read" : ""}${dim ? " is-dim" : ""}`} style={style} data-node-id={node.id}>
@@ -214,17 +217,12 @@ function BrainHalos({ placements, jobs, now, scale }: { placements: Record<strin
   );
 }
 
-function Core({ engine, model, status, radius, busy, center, scale, onOpen, ping = 0, subagents = 0 }: {
-  engine: string; model: string; status: string; radius: number; busy: boolean; center: Point; scale: number; onOpen?: () => void;
+function Core({ engine, model, status, radius, busy, center, onOpen, ping = 0 }: {
+  engine: string; model: string; status: string; radius: number; busy: boolean; center: Point; onOpen?: () => void;
   /** Bumped when the user sends Cortex a chat message: one ripple goes out from the core. */
   ping?: number;
-  /** Cortex's own live subagents: a count on the core, never branches. */
-  subagents?: number;
 }) {
-  const shortModel = shortModelName(model);
   const mark = Math.round(radius * 1.15);
-  const line = `${status} · ${shortModel}`.toUpperCase();
-  const font = Math.max(12, 11 * scale);
   return (
     <g className={`brain-core${onOpen ? " is-clickable" : ""}`} transform={`translate(${center.x} ${center.y})`} aria-label={`Cortex core: ${engine} ${model}, ${status}`}
       {...(onOpen ? { role: "button", tabIndex: 0, onClick: onOpen, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } } } : {})}>
@@ -239,7 +237,16 @@ function Core({ engine, model, status, radius, busy, center, scale, onOpen, ping
       <foreignObject x={-mark / 2} y={-mark / 2} width={mark} height={mark}>
         <div className="brain-core-inner"><CortexMark className="brain-core-mark" size={mark} label="" /></div>
       </foreignObject>
-      <text className="brain-core-state" y={radius + 14 + font} textAnchor="middle" fontSize={font}>{line}</text>
+    </g>
+  );
+}
+
+/** The core's state line, drawn after the arms so an arm running below the core never strikes through it. */
+function CoreCaption({ model, status, radius, center, scale, subagents = 0 }: { model: string; status: string; radius: number; center: Point; scale: number; subagents?: number }) {
+  const font = Math.max(12, 11 * scale);
+  return (
+    <g className="brain-core-caption" transform={`translate(${center.x} ${center.y})`} aria-hidden="true">
+      <text className="brain-core-state" y={radius + 14 + font} textAnchor="middle" fontSize={font}>{`${status} · ${shortModelName(model)}`.toUpperCase()}</text>
       {subagents > 0 && (
         <text className="brain-core-subagents" y={radius + 18 + font * 2.2} textAnchor="middle" fontSize={font}>{`${subagents} subagent${subagents === 1 ? "" : "s"}`}</text>
       )}
@@ -418,7 +425,7 @@ export function BrainView({ model: fullModel, core, now, reducedMotion = false, 
             </>
           )}
           {readOnly && effectiveMode === "orbit" && <BrainSilhouette center={layout.center} coreRadius={layout.coreRadius} />}
-          <Core engine={core.engine} model={core.model} status={core.status} radius={layout.coreRadius} busy={core.status !== "READY" || model.links.length > 0} center={layout.center} scale={layout.scale} onOpen={readOnly ? undefined : () => setSelected((s) => (s === CORE_PANEL ? null : CORE_PANEL))} ping={ping} subagents={subagents.filter((a) => !a.finished).length} />
+          <Core engine={core.engine} model={core.model} status={core.status} radius={layout.coreRadius} busy={core.status !== "READY" || model.links.length > 0} center={layout.center} onOpen={readOnly ? undefined : () => setSelected((s) => (s === CORE_PANEL ? null : CORE_PANEL))} ping={ping} />
           {nodes.map((n) => {
             const p = layout.nodes[n.id];
             if (!p) return null;
@@ -427,6 +434,7 @@ export function BrainView({ model: fullModel, core, now, reducedMotion = false, 
             // should fade an arm. Applying both made exhausted arms disappear.
             return <Arm key={n.id} node={n} link={model.links.find((l) => l.worker === n.id)} live={jobs.filter((j) => j.worker === n.id && j.state === "running")} taken={labelsTaken} placement={p} center={layout.center} coreRadius={layout.coreRadius} index={p.index} now={now} dim={isDim(n.id)} obstacles={obstacles} compact={compact} />;
           })}
+          <CoreCaption model={core.model} status={core.status} radius={layout.coreRadius} center={layout.center} scale={layout.scale} subagents={subagents.filter((a) => !a.finished).length} />
           {nodes.map((n) => {
             const p = layout.nodes[n.id];
             return p ? <CompactNode key={n.id} node={n} interactive={!readOnly} placement={p} selected={n.id === selected} dim={n.dimmed || isDim(n.id)} now={now} onSelect={() => { if (!readOnly) setSelected(n.id === selected ? null : n.id); }} onHover={(on) => setHover((h) => (on ? n.id : h === n.id ? null : h))} /> : null;

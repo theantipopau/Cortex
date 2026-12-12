@@ -156,6 +156,8 @@ function createEditorControl({
       try { saved = await saveUnreal(); } catch (e) { saved = { ok: false, reason: e.message }; }
       if (!saved || !saved.ok) return { ok: false, blocked: true, reason: `Unreal Editor was not closed: saving its changes failed (${(saved && saved.reason) || 'no answer'}). Save or discard them in the editor.` };
     }
+    // Only Windows can ask the editor window to close (and so show its save prompt); a signal elsewhere could lose work.
+    if (platform !== 'win32') return { ok: false, blocked: true, reason: `Close ${LABEL[kind]} yourself: Cortex can only close it on Windows.` };
     state[kind] = 'closing';
     await execText('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Get-Process ${PROC[kind]} -ErrorAction SilentlyContinue | ForEach-Object { [void]$_.CloseMainWindow() }`]);
     const start = now();
