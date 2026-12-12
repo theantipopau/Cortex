@@ -483,11 +483,11 @@ export function ChatView({ api, active, userName, busy = false, engine, paneId, 
           </ul>
         )}
         <PictureChips pictures={shownPictures} onRemove={(p) => { setDraft((d) => removeImage(d, p.path)); setPictures((x) => x.filter((y) => y !== p)); input.current?.focus(); }} />
-        <textarea ref={input} value={draft} rows={1} placeholder="Message Cortex… ( / for commands and skills, @ for files)" aria-label="Message Cortex"
+        <textarea ref={input} value={draft} rows={1} placeholder="Message Cortex… (/ commands, @ files)" title="Type / for commands and skills, @ for project files" aria-label="Message Cortex"
           onChange={(e) => { setDraft(e.target.value); setCaret(e.target.selectionStart ?? e.target.value.length); setPick(0); setPickClosed(false); histAt.current = -1; }}
           onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)} onKeyDown={onKey} onPaste={onPaste} />
         <div className="chat-input-bar">
-          <span className="chat-hint">Enter to send · Shift+Enter new line · ↑ last message · paste a picture</span>
+          <span className="chat-hint">Enter send · Shift+Enter new line · ↑ last · paste a picture</span>
           {busy && paneId && <button type="button" className="chat-stop" onClick={stop} aria-label="Stop Cortex" title="Interrupt Cortex (Esc in the CLI)"><Square size={12} /></button>}
           <button type="submit" className="chat-send" disabled={!draft.trim() || sending} aria-label="Send"><ArrowUp size={16} /></button>
         </div>

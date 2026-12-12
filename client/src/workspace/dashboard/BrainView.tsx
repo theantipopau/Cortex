@@ -22,8 +22,9 @@ const STATUS_ICON = { idle: Check, busy: Activity, cooldown: Clock3, exhausted: 
 function cutOnWord(text: string, max: number): string {
   const t = text.replace(/\s+/g, " ").trim();
   if (t.length <= max) return t;
+  // A cut that lands just before a space keeps the whole last word ("Review the API…", not "Review the…").
   const head = t.slice(0, max);
-  const space = head.lastIndexOf(" ");
+  const space = t[max] === " " ? max : head.lastIndexOf(" ");
   return `${(space > 0 ? head.slice(0, space) : head.slice(0, max - 1)).trimEnd()}…`;
 }
 

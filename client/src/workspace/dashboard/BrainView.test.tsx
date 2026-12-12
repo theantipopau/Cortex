@@ -203,6 +203,11 @@ describe("arms, pulses and labels (Orbit)", () => {
     expect(long.split(" · ")[0]!.length).toBeLessThanOrEqual(32);
   });
 
+  it("armLabel: a cut just before a space keeps the whole last word", () => {
+    // 32 characters end exactly at "contract", the next character is a space.
+    expect(armLabel([run("a", "Review the API contract and edge cases in shadow.rs", NOW - 60_000)], NOW)).toBe("Review the API contract and edge… · 1m");
+  });
+
   it("armLabel: two or more jobs are counted, with the newest task", () => {
     expect(armLabel([run("a", "Old task", NOW - 600_000), run("b", "Write the release notes for 3.1.6 today", NOW - 60_000)], NOW))
       .toBe("2 jobs · Write the release notes…");

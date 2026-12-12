@@ -1247,7 +1247,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 /* Chat (Claude Code style) */
 .chat-view { display: flex; flex-direction: column; min-height: 0; height: 100%; }
 .chat-view .dash-panel-head { display: flex; justify-content: space-between; align-items: end; }
-.chat-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 4px 12px; display: flex; flex-direction: column; gap: 10px; }
+.chat-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 4px 12px; display: flex; flex-direction: column; gap: 10px; mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 16px), transparent); } /* a cut-off message fades instead of ending on a hard line */
 .chat-msg { max-width: 860px; }
 .chat-msg.is-user { align-self: flex-end; max-width: 75%; padding: 8px 12px; border-radius: 12px 12px 4px 12px; background: rgba(167, 139, 250, .1); border: 1px solid rgba(167, 139, 250, .25); }
 .chat-who { display: flex; gap: 8px; align-items: baseline; margin-bottom: 3px; font: 600 .74rem var(--dash-sans); color: var(--dash-brand); text-transform: uppercase; letter-spacing: .05em; }
