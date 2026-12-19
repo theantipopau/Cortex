@@ -81,6 +81,11 @@ describe("Cortex chat cards and input", () => {
     expect(slashPicks("/com", []).map((p) => p.name)).toEqual(["/compact"]);
     expect(slashPicks("hello /com", [])).toEqual([]);
   });
+
+  it("puts skills whose name (or plugin part) starts with the text before ones that only contain it", () => {
+    const skills = [{ name: "markdown-pdf" }, { name: "anthropic-skills:pdf" }, { name: "pdf-tools" }];
+    expect(slashPicks("/pdf", skills).map((p) => p.name)).toEqual(["/anthropic-skills:pdf", "/pdf-tools", "/markdown-pdf"]);
+  });
 });
 
 // 3.1.6 chat v2: delivery states. The 2-minute timer starts only once the line is typed into the CLI.

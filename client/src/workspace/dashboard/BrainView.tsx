@@ -263,7 +263,7 @@ function legendItems() {
 
 export function BrainView({ model: fullModel, core, now, reducedMotion = false, readOnly = false, onStartJob, onTerminal, onOpenJob, onOpenCortex, jobs = [], subagents = [], ping = 0 }: {
   model: BrainModel;
-  core: { engine: string; model: string; status: string; working?: boolean; contextTokens?: number | null };
+  core: { engine: string; model: string; status: string; working?: boolean; contextTokens?: number | null; compactAt?: number };
   now: number;
   reducedMotion?: boolean;
   /** The wall gets details without a drawer, start button, terminal link or job action. */

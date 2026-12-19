@@ -881,7 +881,7 @@ export function Dashboard({
           </div>
           <div className="dash-centre-body">
             <PanelBoundary key={centerTab} name={centerTab === "brain" ? "Brain View" : centerTab === "summary" ? "Summary" : centerTab === "memory" ? "Memory" : centerTab === "system" ? "System" : centerTab === "timeline" ? "Timeline" : centerTab === "flow" ? "Resource Flow" : "Model Comparison"}>
-            {centerTab === "brain" && <BrainView model={model} core={{ engine: providerMeta(eng.engine).label, model: model.engines.find((n) => n.active)?.model ?? "—", status, working: !!cortex.working, contextTokens: eng.contextTokens ?? null }} now={now} reducedMotion={reducedMotion} onStartJob={startHere} onTerminal={openTerminal} onOpenJob={openJob} onOpenCortex={() => showConsolePanel("chat")} ping={chatPing} jobs={jobs} subagents={eng.subagents ?? []} />}
+            {centerTab === "brain" && <BrainView model={model} core={{ engine: providerMeta(eng.engine).label, model: model.engines.find((n) => n.active)?.model ?? "—", status, working: !!cortex.working, contextTokens: eng.contextTokens ?? null, compactAt: eng.compactAt }} now={now} reducedMotion={reducedMotion} onStartJob={startHere} onTerminal={openTerminal} onOpenJob={openJob} onOpenCortex={() => showConsolePanel("chat")} ping={chatPing} jobs={jobs} subagents={eng.subagents ?? []} />}
             {centerTab === "summary" && <SummaryView api={api} activeId={activeId ?? null} planText={planText} jobs={jobs} decisions={decisions} recentDecisions={recentDecisions} workers={workers} userName={userName} run={run} onOpenJob={openJob} onOpenInput={() => setLocalInputSignal((n) => n + 1)} />}
             {centerTab === "memory" && <MemoryView api={api} activeId={activeId ?? null} recentDecisions={recentDecisions} />}
             {centerTab === "system" && <SystemView api={api} telemetry={telemetry} />}
@@ -915,7 +915,7 @@ export function Dashboard({
                 <span>Cortex {eng.opusMeter.calls} calls · {(eng.opusMeter.cacheRead / 1e6).toFixed(1)}M read{eng.contextTokens ? ` · ${Math.round(eng.contextTokens / 1000)}k context` : ""}{(billing && String(eng.engine).startsWith("claude")) || (codexBilling && eng.engine === "codex") ? <span title="A key is saved in Settings, Providers. Claude Code and Codex may still use your subscription login if they were told not to use the key; the key is billed per token only when they use it.">{` · ${billing && String(eng.engine).startsWith("claude") ? billing : "API key"} saved`}</span> : null}</span>
               </div>
             )}
-            {(eng.contextTokens ?? 0) >= 150000 && eng.compact === false && (
+            {(eng.contextTokens ?? 0) >= (eng.compactAt ?? 150000) && eng.compact === false && (
               <div className="dash-wake-waiting" role="status" title="Every Cortex turn carries this context. Type /compact in Cortex when no jobs are running.">
                 <span>Context {Math.round((eng.contextTokens ?? 0) / 1000)}k: /compact when idle</span>
               </div>

@@ -233,3 +233,16 @@ test('rescan emits a new skill immediately', async () => {
   stop();
   assert.ok(names(snaps.at(-1).data.skills, 'claude').includes('fresh'));
 });
+
+test('skills other tools installed (.agents, .codex, .copilot) list as "shared", first name wins, none is not missing', async () => {
+  const r = makeRoots();
+  w(path.join(r.t, '.agents', 'skills', 'ag-shared', 'SKILL.md'), '---\nname: ag-shared\ndescription: Shared skill\n---\nbody SENTINEL-SECRET-BODY');
+  w(path.join(r.t, '.codex', 'skills', 'cx', 'SKILL.md'), '---\nname: cx\n---\n');
+  w(path.join(r.t, '.copilot', 'skills', 'cx', 'SKILL.md'), '---\nname: cx\n---\n');
+  const { snaps } = await run({ ...r, getProjectPath: () => null });
+  const d = snaps[0].data;
+  assert.deepEqual(names(d.skills, 'shared'), ['ag-shared', 'cx']);
+  assert.equal(d.skills.find((s) => s.name === 'ag-shared').description, 'Shared skill');
+  assert.ok(!d.missing.includes('shared'));
+  assert.ok(!JSON.stringify(snaps).includes('SENTINEL'));
+});

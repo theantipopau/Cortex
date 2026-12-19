@@ -202,7 +202,10 @@ export function slashPicks(draft: string, skills: { name: string; description?: 
   if (!/^\/\S*$/.test(draft)) return [];
   const q = draft.slice(1).toLowerCase();
   const all = [...COMMANDS, ...skills.map((s) => ({ name: `/${s.name}`, hint: s.description ?? "Skill", insert: `Use the ${s.name} skill: ` }))];
-  return all.filter((p) => p.name.slice(1).toLowerCase().includes(q)).slice(0, 8);
+  // Names (or the part after plugin:) that start with the text come first; then any that contain it.
+  const rank = (n: string) => (n.startsWith(q) || n.split(":").pop()!.startsWith(q) ? 0 : n.includes(q) ? 1 : 2);
+  return all.map((p) => ({ p, r: rank(p.name.slice(1).toLowerCase()) })).filter((x) => x.r < 2)
+    .sort((a, b) => a.r - b.r).map((x) => x.p).slice(0, 8);
 }
 
 /** A sent message until the transcript has it (3.1.6 chat v2): queued in the engine, then typed into the CLI. */

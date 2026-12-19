@@ -89,6 +89,26 @@ function antigravityScan(root, cfg, skills, plugins) {
   } catch { /* skills still count */ }
 }
 
+// Skills other tools install (shared ~/.agents, Codex, Copilot). Cortex can pass these to any worker
+// too (skills.js). An empty list is not "missing": most people have none.
+function sharedScan(home, skills) {
+  const seen = new Set();
+  for (const d of ['.agents', '.codex', '.copilot']) {
+    const root = path.join(home, d, 'skills');
+    let names = [];
+    try { names = fs.readdirSync(root); } catch { continue; }
+    for (const dir of names) {
+      if (dir.startsWith('.') || seen.has(dir)) continue;
+      try { if (!fs.statSync(path.join(root, dir)).isDirectory()) continue; } catch { continue; }
+      seen.add(dir);
+      const fm = frontMatter(path.join(root, dir, 'SKILL.md'));
+      const s = { tool: 'shared', name: clip(fm.name || dir, 80) };
+      if (fm.description) s.description = clip(fm.description, 300);
+      skills.push(s);
+    }
+  }
+}
+
 // Project .mcp.json servers (Claude workers take them as mcp:<name>) and Freebuff's approved
 // connectors. Names only: env, args, URLs and headers never leave main.
 function projectScan(projectPath, freebuffMcpFile) {
@@ -145,6 +165,7 @@ function inventory(opts) {
       ['antigravity', () => antigravityScan(antigravityRoot, geminiConfig, skills, plugins)],
     ];
     for (const [id, fn] of tools) { try { fn(); } catch { missing.push(id); } }
+    sharedScan(path.dirname(claudeHome), skills);
     return { skills, plugins, missing };
   }
 

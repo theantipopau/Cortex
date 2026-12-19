@@ -4,10 +4,12 @@ import { hasData } from "../overlay/shared";
 import { backendsFor } from "./backends";
 import { AddMcp, AddSkill, KeyForm, useInstall, type InstallApi, type Install } from "./InventoryInstall";
 
-type Tool = "claude" | "freebuff" | "antigravity";
+type Tool = "claude" | "freebuff" | "antigravity" | "shared";
 const TOOLS: { id: Tool; label: string }[] = [
   { id: "claude", label: "Claude" }, { id: "freebuff", label: "Freebuff" }, { id: "antigravity", label: "Antigravity" },
 ];
+/** Skills only: ~/.agents, Codex and Copilot skill folders. */
+const SKILL_TOOLS = [...TOOLS, { id: "shared" as Tool, label: "Other tools" }];
 interface Item { tool: Tool; name: string; description?: string; kind?: string; scope?: string; cortex?: boolean }
 interface InvData { skills: Item[]; plugins: Item[]; memory: { project: string | null; files: { name: string; bytes: number }[] }; missing: string[] }
 
@@ -26,10 +28,10 @@ function read(snap?: Snapshot): InvData | null {
 
 const NoData = () => <p className="ov-none">No data</p>;
 
-function Groups({ items, missing, used, empty, extra }: { items: Item[]; missing: string[]; used?: Set<string>; empty: string; extra?: (i: Item) => ReactNode }) {
+function Groups({ items, missing, used, empty, extra, tools = TOOLS }: { items: Item[]; missing: string[]; used?: Set<string>; empty: string; extra?: (i: Item) => ReactNode; tools?: { id: Tool; label: string }[] }) {
   return (
     <>
-      {TOOLS.map((t) => {
+      {tools.map((t) => {
         const list = items.filter((i) => i.tool === t.id);
         return (
           <section key={t.id} role="group" aria-label={t.label} className="ws-inv-group">
@@ -93,7 +95,8 @@ export function SkillsTab({ snap, used, api }: { snap?: Snapshot; used: Set<stri
       {api && <AddSkill api={api} inst={inst} />}
       <Result inst={inst} />
       <input type="search" className="ws-search" aria-label="Search skills" placeholder="Search skills" value={q} onChange={(e) => setQ(e.target.value)} />
-      <Groups items={items} missing={d.missing} used={used} empty={needle ? "No matches" : "None"} extra={extra} />
+      <p className="ov-sub">Cortex can hand any skill listed here to any worker with the job.</p>
+      <Groups items={items} missing={d.missing} used={used} empty={needle ? "No matches" : "None"} extra={extra} tools={SKILL_TOOLS} />
     </>
   );
 }

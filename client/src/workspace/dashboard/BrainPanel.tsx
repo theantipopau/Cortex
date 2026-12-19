@@ -5,10 +5,10 @@ import type { BrainNode } from "./model";
 import { ProviderBadge } from "./icons";
 
 export type PanelTarget = { kind: "worker"; id: string } | { kind: "core" };
-export type CorePanelInfo = { engine: string; model: string; status: string; contextTokens?: number | null };
+export type CorePanelInfo = { engine: string; model: string; status: string; contextTokens?: number | null; compactAt?: number };
 
 const timeLabel = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-// ponytail: fixed 200k window for the meter; read the engine's real window if it ever reports one.
+// The meter fills toward the engine's compaction point (it compacts there); 200k when it reports none.
 const CONTEXT_WINDOW = 200_000;
 
 /** The Brain's side panel: a worker's state, jobs, quota and actions, or Cortex's own engine and context. The wall (readOnly) never renders it. */
@@ -25,6 +25,7 @@ export function BrainPanel({ target, nodes, core, links, now, onClose, onStartJo
 
 function CorePanel({ core, onClose, onOpenCortex }: { core: CorePanelInfo; onClose: () => void; onOpenCortex?: () => void }) {
   const ctx = core.contextTokens ?? null;
+  const max = core.compactAt && core.compactAt > 0 ? core.compactAt : CONTEXT_WINDOW;
   return (
     <aside className="brain-drawer" aria-label="Cortex details">
       <header className="brain-drawer-head">
@@ -36,9 +37,9 @@ function CorePanel({ core, onClose, onOpenCortex }: { core: CorePanelInfo; onClo
         <dt>Engine</dt><dd>{core.engine}</dd>
         <dt>Model</dt><dd>{core.model || "—"}</dd>
         <dt>State</dt><dd>{core.status}</dd>
-        <dt>Context</dt><dd>{ctx === null ? "—" : `${Math.round(ctx / 1000)}k tokens`}</dd>
+        <dt>Context</dt><dd>{ctx === null ? "—" : `${Math.round(ctx / 1000)}k of ${Math.round(max / 1000)}k`}</dd>
       </dl>
-      {ctx !== null && <meter className="brain-context-meter" aria-label="Context used" min={0} max={CONTEXT_WINDOW} low={CONTEXT_WINDOW * 0.6} high={CONTEXT_WINDOW * 0.75} optimum={0} value={ctx} />}
+      {ctx !== null && <meter className="brain-context-meter" aria-label="Context used" min={0} max={max} low={max * 0.6} high={max * 0.85} optimum={0} value={ctx} />}
       {onOpenCortex && (
         <div className="brain-drawer-actions">
           <button type="button" className="dash-primary-btn" onClick={onOpenCortex}>Open chat</button>

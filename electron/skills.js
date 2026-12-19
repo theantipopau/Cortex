@@ -11,10 +11,18 @@ const MAX_BODY = 15000;
 
 const dirsOf = (d) => { try { return fs.readdirSync(d).filter((n) => !n.startsWith('.')); } catch { return []; } };
 
-/** name -> SKILL.md path: personal skills, installed plugins' skills (plugin:skill), then the project's own. */
+// Skills other tools install (the shared ~/.agents folder, Codex, Copilot). Read first, so a Claude
+// skill of the same name wins.
+const OTHER_SKILL_DIRS = ['.agents', '.codex', '.copilot'];
+
+/** name -> SKILL.md path: other tools' skills, personal skills, installed plugins' skills (plugin:skill), then the project's own. */
 function skillFiles({ projectPath = null, claudeHome = path.join(os.homedir(), '.claude') } = {}) {
   const out = new Map();
   const add = (name, file) => { if (NAME_RE.test(name) && fs.existsSync(file)) out.set(name, file); };
+  for (const d of OTHER_SKILL_DIRS) {
+    const root = path.join(path.dirname(claudeHome), d, 'skills');
+    for (const n of dirsOf(root)) add(n, path.join(root, n, 'SKILL.md'));
+  }
   for (const n of dirsOf(path.join(claudeHome, 'skills'))) add(n, path.join(claudeHome, 'skills', n, 'SKILL.md'));
   try {
     const j = JSON.parse(fs.readFileSync(path.join(claudeHome, 'plugins', 'installed_plugins.json'), 'utf8'));
@@ -29,11 +37,14 @@ function skillFiles({ projectPath = null, claudeHome = path.join(os.homedir(), '
   return out;
 }
 
-function listSkills(opts) {
+/** search: words, any of which may appear in a name or description (case ignored). */
+function listSkills(opts = {}) {
+  const words = typeof opts.search === 'string' ? opts.search.toLowerCase().split(/\s+/).filter(Boolean) : [];
   return [...skillFiles(opts)].map(([name, file]) => {
     const fm = frontMatter(file);
     return { name, ...(fm.description ? { description: String(fm.description).slice(0, 200) } : {}) };
-  }).sort((a, b) => a.name.localeCompare(b.name));
+  }).filter((s) => !words.length || words.some((w) => `${s.name} ${s.description || ''}`.toLowerCase().includes(w)))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** The SKILL.md body without its front matter, or null for an unknown name. */

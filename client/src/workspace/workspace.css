@@ -102,6 +102,7 @@ html.is-wall .brain-ring-label, html.is-wall .brain-legend { font-size: 18px; }
 .ws-tool { font: .7rem var(--mono); text-transform: uppercase; letter-spacing: .04em; padding: 0 .4rem; border: 1px solid var(--line); border-radius: 3px; color: var(--accent); }
 .ws-tool-freebuff { color: var(--warn); }
 .ws-tool-antigravity { color: #8ab4ff; }
+.ws-tool-shared { color: var(--text-dim, #a7b0c0); }
 .ws-inv-list li { display: flex; gap: .5rem; align-items: baseline; min-width: 0; }
 .ws-inv-desc { color: var(--dim); min-width: 0; flex: 1; font-size: .8rem; }
 /* install flow (Skills / Plugins drawers) */

@@ -173,7 +173,10 @@ async function startCortexMcp({
       if (key !== lastAvailability) { lastAvailability = key; try { if (onAvailability) onAvailability(rows); } catch { /* trace is best effort */ } }
       return ok(detail ? rows : rows.map((r) => shortRow(r, q[r.id])));
     }));
-    s.registerTool('list_skills', { description: 'Installed skills (playbooks): personal, from plugins (plugin:skill) and the project. Pass skill: <name> on delegate to give any worker, not only Claude ones, that playbook.' }, safe(() => ok(listSkills({ projectPath: getProjectPath(), claudeHome }))));
+    s.registerTool('list_skills', {
+      description: 'Installed skills (playbooks): personal, from plugins (plugin:skill), from other tools (Codex, Copilot, ~/.agents) and the project. Pass search (words, any of which may match a name or description) to get a short list. Pass skill: <name> on delegate to give any worker, not only Claude ones, that playbook.',
+      inputSchema: { search: z.string().max(200).optional() },
+    }, safe(({ search } = {}) => ok(listSkills({ projectPath: getProjectPath(), claudeHome, search }))));
     s.registerTool('delegate', {
       description: 'Start a background job on a worker. Returns a jobId; poll with job_status, then read job_result. files scopes an edit job to project-relative paths (a trailing / means a directory): scoped edit jobs with disjoint scopes run in parallel (max 2). model: freebuff display name, copilot auto, an antigravity model, or an API worker model id from list_workers. Up to 3 Freebuff jobs run in parallel (read, or edits with disjoint scopes). retryOf re-runs a failed job with its summary, error and git diff --stat added (max 3 attempts). taskId links this job to an existing task; a retry inherits the task and a blocked task refuses the delegation.',
       // Optional fields keep malformed calls inside this handler so every attempt,

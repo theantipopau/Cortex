@@ -44,6 +44,13 @@ describe("SkillsTab", () => {
     expect(within(screen.getByRole("group", { name: "Freebuff" })).getByText("Not found")).toBeTruthy();
     expect(within(screen.getByRole("group", { name: "Antigravity" })).getByText("Not found")).toBeTruthy();
   });
+  it("lists other tools' skills (~/.agents, Codex, Copilot) in their own group; Plugins has no such group", () => {
+    render(<SkillsTab snap={inv({ skills: [{ tool: "shared", name: "sh-one" }] })} used={new Set()} />);
+    expect(within(screen.getByRole("group", { name: "Other tools" })).getByText("sh-one")).toBeTruthy();
+    expect(screen.getByText(/hand any skill listed here to any worker/)).toBeTruthy();
+    render(<PluginsTab snap={inv()} />);
+    expect(screen.getAllByRole("group", { name: "Other tools" })).toHaveLength(1);
+  });
   it("shows no data without a snapshot", () => {
     render(<SkillsTab snap={undefined} used={new Set()} />);
     expect(screen.getByText(/no data/i)).toBeTruthy();
