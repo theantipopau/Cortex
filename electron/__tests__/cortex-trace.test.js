@@ -129,3 +129,33 @@ test('sampled output keeps one tail per interval and leaves events complete', ()
   assert.deepStrictEqual(lines.filter((l) => l.kind === 'output').map((l) => l.data), ['defgh', 'ijklm']);
   assert.strictEqual(lines.filter((l) => l.kind === 'event').length, 1);
 });
+
+test('skips terminal focus reports, which were 1,087 of the input records by 19 Dec', () => {
+  const d = dir();
+  const trace = createCortexTrace({ dir: d, now: clock() });
+  trace.input('\u001b[I');
+  trace.input('\u001b[O');
+  trace.input('a prompt');
+  assert.deepStrictEqual(rows(trace.info().file).slice(1).map((x) => x.data), ['a prompt']);
+});
+
+test('close writes one summary line counting what the session recorded', () => {
+  const d = dir();
+  const trace = createCortexTrace({ dir: d, now: clock() });
+  const file = trace.info().file;
+  trace.input('one');
+  trace.input('[cortex] job 1 done');
+  trace.event('job', {});
+  trace.event('job', {});
+  trace.event('wake', {});
+  trace.close();
+  const last = rows(file).at(-1);
+  assert.strictEqual(last.kind, 'event');
+  assert.strictEqual(last.data.name, 'summary');
+  assert.deepStrictEqual(last.data.data.inputs, 2);
+  assert.deepStrictEqual(last.data.data.appLines, 1);
+  assert.deepStrictEqual(last.data.data.events, { job: 2, wake: 1 });
+  assert.ok(last.data.data.minutes >= 0);
+  trace.close();
+  assert.strictEqual(rows(file).filter((r) => r.data && r.data.name === 'summary').length, 1, 'a second close writes nothing');
+});

@@ -485,7 +485,6 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
         <header className="settings-head">
           <span className="settings-mark" aria-hidden="true"><SlidersHorizontal size={18} /></span>
           <div className="settings-heading">
-            <span className="settings-eyebrow">Cortex configuration</span>
             <h2>Settings</h2>
             <p>Connections, routing, and provider access.</p>
           </div>
@@ -509,7 +508,6 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
           <div className="settings-content" ref={contentRef}>
             <section className="settings-section" id="settings-setup" aria-labelledby="settings-setup-title">
               <div className="settings-section-head">
-                <span className="settings-index">00</span>
                 <div><h3 id="settings-setup-title">Setup check</h3><p>What works on this PC, and what to install or sign in to for the rest.</p></div>
               </div>
               <div className="settings-card">
@@ -537,7 +535,6 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
 
             <section className="settings-section" id="settings-connections" aria-labelledby="settings-connections-title">
               <div className="settings-section-head">
-                <span className="settings-index">01</span>
                 <div><h3 id="settings-connections-title">Connections</h3><p>Connect Home Assistant and choose where Cortex sends job notifications.</p></div>
               </div>
               <form className="settings-card" onSubmit={(e) => {
@@ -573,7 +570,6 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
 
             <section className="settings-section" id="settings-cortex" aria-labelledby="settings-cortex-title">
               <div className="settings-section-head">
-                <span className="settings-index">02</span>
                 <div><h3 id="settings-cortex-title">Cortex</h3><p>Choose the active advisor and decide how much of its session is kept for debugging.</p></div>
               </div>
               <div className="settings-card">
@@ -711,7 +707,6 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
 
             <section className="settings-section" id="settings-providers" aria-labelledby="settings-providers-title">
               <div className="settings-section-head">
-                <span className="settings-index">03</span>
                 <div><h3 id="settings-providers-title">Providers</h3><p>Optional keys unlock images, summaries, and a local fallback. Keys are stored in OS secure storage.</p></div>
               </div>
               <form className="settings-card" onSubmit={(e) => { e.preventDefault(); void saveCortexKey(() => api.cortexKeyConfigure?.(cKey, { baseUrl: cBase })); }}>
@@ -795,7 +790,6 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
 
             <section className="settings-section" id="settings-editors" aria-labelledby="settings-editors-title">
               <div className="settings-section-head">
-                <span className="settings-index">04</span>
                 <div><h3 id="settings-editors-title">Editors</h3><p>Cortex can open and close Unreal Editor and Blender around editor jobs.</p></div>
               </div>
               <EditorsSettings api={api} />
@@ -803,7 +797,6 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
 
             <section className="settings-section" id="settings-remote" aria-labelledby="settings-remote-title">
               <div className="settings-section-head">
-                <span className="settings-index">05</span>
                 <div><h3 id="settings-remote-title">Remote access</h3><p>Give Home Assistant the JARVIS voice and Cortex tools, talk to Cortex from your phone, or let a locked-down Home Assistant helper send it commands.</p></div>
               </div>
               <form className="settings-card" onSubmit={(e) => { e.preventDefault(); void saveRemote(); }}>
@@ -819,7 +812,6 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
             {onDisplay && (
               <section className="settings-section" id="settings-display" aria-labelledby="settings-display-title">
                 <div className="settings-section-head">
-              <span className="settings-index">06</span>
                   <div><h3 id="settings-display-title">Display</h3><p>Choose the screen for the separate read-only wall window and which quota readings stay in the header.</p></div>
                 </div>
                 <div className="settings-card">
@@ -853,7 +845,6 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
 
             <section className="settings-section" id="settings-about" aria-labelledby="settings-about-title">
               <div className="settings-section-head">
-                <span className="settings-index">{onDisplay ? "07" : "06"}</span>
                 <div><h3 id="settings-about-title">About</h3><p>The running build and the folders it uses.</p></div>
               </div>
               <div className="settings-card">

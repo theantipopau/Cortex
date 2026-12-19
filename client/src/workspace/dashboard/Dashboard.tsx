@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import {
-  Activity, AlertTriangle, ArrowRightLeft, Brain, Briefcase, Camera, Check, ChevronDown, Cpu, FileText, Gauge,
-  HardDrive, LayoutDashboard, MemoryStick, PanelRightOpen, Play, Puzzle, Plus, RefreshCw,
+  Activity, AlertTriangle, ArrowRightLeft, Brain, Briefcase, Check, ChevronDown, FileText, Gauge,
+  HardDrive, PanelRightOpen, Play, Puzzle, Plus, RefreshCw,
   LogOut, Settings, ShieldCheck, Sparkles, Square, TerminalSquare, Users, Wrench, X, Zap,
 } from "lucide-react";
 import type { AllowedCommandsInfo, AttentionSnapshot, CliStatus, EngineInfo, ExitNotice, Job, OverlayApi, Project, TaskSnapshot, TaskSummary, TelemetrySnapshot, WorkerInfo } from "../api";
@@ -50,7 +50,7 @@ type ConsolePanel = "chat" | "terminal" | "jobs" | "activity";
 export interface ConsoleTerminal { id: string; label: string; closable: boolean; content: ReactNode }
 export interface ConsoleView { tab: ConsolePanel; terminalId: string | null; focused: boolean }
 const NAV: { id: string; label: string; icon: typeof Brain; panel?: PanelKind }[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  // 19 Dec: "Dashboard" only opened the Brain view, so it went; Brain is the home.
   { id: "brain", label: "Brain", icon: Brain },
   { id: "workers", label: "Workers", icon: Users, panel: "workers" },
   { id: "jobs", label: "Tasks / Jobs", icon: Briefcase, panel: "jobs" },
@@ -77,8 +77,7 @@ function GaugeRing({ g }: { g: ReturnType<typeof gauges>[number] }) {
       <svg viewBox="0 0 44 44" aria-hidden="true">
         <circle className="dash-gauge-track" cx="22" cy="22" r={R} />
         {known && <circle className="dash-gauge-fill" cx="22" cy="22" r={R} strokeDasharray={C} strokeDashoffset={C * (1 - used! / 100)} transform="rotate(-90 22 22)" />}
-        <text x="22" y={known ? 21 : 23} textAnchor="middle" dominantBaseline="middle">{known ? `${used}%` : "—"}</text>
-        {known && <text className="dash-gauge-unit" x="22" y="31" textAnchor="middle" dominantBaseline="middle">used</text>}
+        <text x="22" y="23" textAnchor="middle" dominantBaseline="middle">{known ? `${used}%` : "—"}</text>
       </svg>
       <span className="dash-gauge-label">{g.label}</span>
       <span className="dash-gauge-sub">{g.sub}</span>
@@ -105,7 +104,7 @@ function Timeline({ jobs, workers, now, onOpenJob }: { jobs: Job[]; workers: Wor
   return (
     <section className="dash-panel dash-timeline" aria-label="Job timeline">
       <header className="dash-panel-head">
-        <div><span className="dash-eyebrow">Job registry</span><h2>Timeline</h2></div>
+        <div><h2>Timeline</h2></div>
         <div className="dash-range" role="group" aria-label="Timeline window">
           {TIMELINE_WINDOWS.map((w) => <button type="button" key={w.id} className={`dash-range-btn${win === w.id ? " is-active" : ""}`} aria-pressed={win === w.id} onClick={() => setWin(w.id)}>Last {w.id}</button>)}
         </div>
@@ -197,7 +196,7 @@ function SidebarRecent({ items, now, onOpenJob }: { items: ReturnType<typeof rec
   return (
     <section className="dash-recent" aria-label="Recent activity">
       <header><span className="dash-eyebrow">Recent</span><span className="dash-recent-count">{items.length}</span></header>
-      {items.length === 0 ? <p className="dash-muted">Nothing finished yet: jobs, routes and engine changes show here when they end.</p> : (
+      {items.length === 0 ? <p className="dash-muted" title="Jobs, routes and engine changes show here when they end.">Nothing finished yet.</p> : (
         <ul className="dash-recent-list">
           {items.map((item) => {
             const Icon = item.state === "done" ? Check : item.state === "error" || item.state === "timeout" || item.state === "rejected" ? AlertTriangle : item.state === "cancelled" ? X : item.type === "engine" ? ArrowRightLeft : LogOut;
@@ -261,6 +260,15 @@ export function Dashboard({
   telemetry = null, initialRuntimeOpen = false, inputOpenSignal = 0, delegates = [], snaps, eng, cortex, freebuff, now, panels, onOpenJob, onOpenWorkerJobs, onSettings, error = null, reducedMotion = false, exitNotice = null, onExitDismiss, initialAttentionOpen = false,
 }: DashboardProps) {
   const [drawer, setDrawer] = useState<Drawer>(initialPanel);
+  // 19 Dec: keep the last drawer on screen for its closing slide; it unmounts when the slide ends.
+  const [shownDrawer, setShownDrawer] = useState<Drawer>(initialPanel);
+  useEffect(() => {
+    if (drawer) { setShownDrawer(drawer); return; }
+    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { setShownDrawer(null); return; }
+    const t = setTimeout(() => setShownDrawer(null), 180);
+    return () => clearTimeout(t);
+  }, [drawer]);
   const [decisions, setDecisions] = useState<Decision[]>([]);
   const [recentDecisions, setRecentDecisions] = useState<Decision[]>([]);
   const [rules, setRules] = useState<DecisionRule[]>([]);
@@ -310,11 +318,6 @@ export function Dashboard({
   const [gaugeCapacity, setGaugeCapacity] = useState(9);
   const [pinnedGauges, setPinnedGauges] = useState<string[]>(() => readPinnedGauges());
   const [recentEvents, setRecentEvents] = useState<RecentEvent[]>([]);
-  const runtimeCpu = telemetry?.system.cpu.value ?? null;
-  const runtimeMemory = telemetry?.system.memory;
-  const runtimeRam = runtimeMemory && runtimeMemory.usedBytes !== null && runtimeMemory.totalBytes !== null ? (runtimeMemory.usedBytes / 1024 ** 3).toFixed(1) + "/" + (runtimeMemory.totalBytes / 1024 ** 3).toFixed(1) + " GB" : null;
-  const runtimeGpu = telemetry?.gpu.utilization.value ?? null;
-  const runtimeVram = telemetry?.gpu.dedicatedUsed.value !== null && telemetry?.gpu.dedicatedUsed.value !== undefined && telemetry?.gpu.dedicatedTotal.value !== null && telemetry?.gpu.dedicatedTotal.value !== undefined ? (telemetry.gpu.dedicatedUsed.value / 1024 ** 3).toFixed(1) + "/" + (telemetry.gpu.dedicatedTotal.value / 1024 ** 3).toFixed(1) + " GB" : null;
   const runtimeDisk = telemetry?.system.disk.freeBytes !== null && telemetry?.system.disk.freeBytes !== undefined ? (telemetry.system.disk.freeBytes / 1024 ** 3).toFixed(1) + " GB free" : null;
   const [projectOpen, setProjectOpen] = useState(false);
   const [consoleWidth, setConsoleWidth] = useState(() => (typeof window === "undefined" ? 400 : readConsoleWidth(window.innerWidth)));
@@ -402,7 +405,7 @@ export function Dashboard({
     const measure = () => {
       const width = el.getBoundingClientRect().width;
       if (!(width > 0)) return;
-      setGaugeCapacity(Math.max(1, Math.min(9, Math.floor((Math.max(0, width) + 4) / 48))));
+      setGaugeCapacity(Math.max(1, Math.min(9, Math.floor((Math.max(0, width) + 4) / 80))));
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
@@ -711,7 +714,7 @@ export function Dashboard({
   };
   const nav = NAV.map((item) => {
     if (item.id === "settings") return { ...item, action: () => onSettings() };
-    if (item.id === "dashboard" || item.id === "brain") return { ...item, action: () => { setCenterTab("brain"); setDrawer(null); } };
+    if (item.id === "brain") return { ...item, action: () => { setCenterTab("brain"); setDrawer(null); } };
     if (item.id === "jobs") return { ...item, action: openTasks };
     return { ...item, action: () => item.panel && openPanel(item.panel) };
   });
@@ -770,7 +773,6 @@ export function Dashboard({
         <div className="dash-project" ref={projectRef}>
           <span className="dash-brand-mark"><Zap size={16} /></span>
           <div className="dash-project-copy">
-            <span className="dash-eyebrow">Project</span>
             <strong title={active?.name}>{active?.name ?? "No project loaded"}</strong>
             <span className="dash-path truncate" title={projectPath}>{projectPath || "Choose a project to begin"}</span>
           </div>
@@ -789,7 +791,7 @@ export function Dashboard({
           )}
           <button type="button" className="dash-icon-btn" aria-label="Add project" title="Add project" onClick={onAdd}><Plus size={15} /></button>
         </div>
-        <div ref={gaugeRef} className="dash-gauges" role="group" aria-label="Provider quota summary" style={{ gridTemplateColumns: `repeat(${visibleGauges.length + (hiddenGauges.length ? 1 : 0)}, minmax(44px, 1fr))` }}>
+        <div ref={gaugeRef} className="dash-gauges" role="group" aria-label="Provider quota summary" style={{ gridTemplateColumns: `repeat(${visibleGauges.length + (hiddenGauges.length ? 1 : 0)}, minmax(76px, 1fr))` }}>
           {visibleGauges.map((g) => <GaugeRing key={g.id} g={g} />)}
           {hiddenGauges.length > 0 && (
             <div className="dash-gauge-more-wrap">
@@ -835,13 +837,13 @@ export function Dashboard({
         style={{ "--dash-console-w": `${consoleWidth}px`, "--dash-console-h": `${consoleHeight}px` } as CSSProperties}
       >
         <aside className="dash-sidebar" aria-label="Main navigation">
-          <div className="dash-side-title"><span className="dash-eyebrow">Cortex</span><strong>Mission control</strong></div>
+          <div className="dash-side-title"><strong>Mission control</strong></div>
           <nav className="dash-nav" aria-label="Workspace sections">
             {nav.map((item) => {
               const Icon = item.icon;
               const isActive = item.id === "brain" && centerTab === "brain" && !drawer;
               const badge = item.id === "jobs" ? taskBadge || activeJobs.length : 0;
-              return <button key={item.id} type="button" className={`dash-nav-item${isActive ? " is-active" : ""}`} onClick={item.action} aria-current={isActive ? "page" : undefined} title={item.id === "dashboard" ? "Dashboard opens Brain View; a separate overview is not implemented yet." : item.id === "jobs" ? "Task-level outcomes and execution-level jobs" : undefined}><Icon size={16} /><span>{item.label}</span>{badge > 0 && <span className="dash-badge" title={item.id === "jobs" ? `${tasks?.summary.awaiting_review ?? 0} awaiting review` : undefined}>{badge}</span>}</button>;
+              return <button key={item.id} type="button" className={`dash-nav-item${isActive ? " is-active" : ""}`} onClick={item.action} aria-current={isActive ? "page" : undefined} title={item.id === "jobs" ? "Task-level outcomes and execution-level jobs" : undefined}><Icon size={16} /><span>{item.label}</span>{badge > 0 && <span className="dash-badge" title={item.id === "jobs" ? `${tasks?.summary.awaiting_review ?? 0} awaiting review` : undefined}>{badge}</span>}</button>;
             })}
           </nav>
           <section className="dash-autopilot" aria-label="Autopilot">
@@ -858,8 +860,6 @@ export function Dashboard({
               <button type="button" aria-label="Cortex terminal" title="Cortex terminal" onClick={() => openTerminal()}><TerminalSquare size={15} /><small>Cortex</small></button>
               <button type="button" aria-label="View plan.md" title={planText ? "View plan.md" : "No plan.md found"} onClick={() => setPlanOpen(true)} disabled={!plan && !planText}><FileText size={15} /><small>Plan</small></button>
               <button type="button" aria-label="Refresh usage" title={usageDisabled ? "Usage refresh is available once every 30 seconds" : "Refresh the existing usage collectors"} onClick={() => void refreshUsage()} disabled={usageDisabled}><RefreshCw size={15} className={usageBusy ? "dash-spin" : undefined} /><small>Usage</small></button>
-              <button type="button" aria-label="Home Assistant" title="Home Assistant" onClick={() => onSettings()}><Sparkles size={15} /><small>Home</small></button>
-              <button type="button" aria-label="Capture screen" title="Screen capture is available to Cortex as an MCP tool, not as a renderer IPC" disabled><Camera size={15} /><small>Capture</small></button>
             </div>
           </section>
           <TaskPulse summary={tasks?.summary} onOpen={openTasks} />
@@ -994,20 +994,17 @@ export function Dashboard({
         <RuntimeBar telemetry={telemetry} activeJobs={activeJobs.length} open={runtimeOpen} onOpen={() => setRuntimeOpen(true)} bottomOpen={bottomOpen} onToggleBottom={() => setBottomOpen((v) => !v)} />
         {bottomOpen && <div className="dash-bottom-grid">
         <section className="dash-card dash-sys" aria-label="Runtime overview">
-          <header className="dash-panel-head"><div><span className="dash-eyebrow">Runtime</span><h2>System Overview</h2></div><ShieldCheck size={15} /></header>
+          {/* 19 Dec: CPU, RAM, GPU and VRAM already sit in the status bar above; this card keeps what it does not show. */}
+          <header className="dash-panel-head"><div><h2>Health</h2></div><ShieldCheck size={15} /></header>
           <div className="dash-sys-grid">
-            <div title={telemetry?.system.cpu.reason || "System CPU"}><Cpu size={14} /><span>CPU</span><strong>{runtimeCpu === null ? "Unavailable" : `${Math.round(runtimeCpu)}%`}</strong></div>
-            <div title={runtimeMemory?.reason || "Physical memory"}><MemoryStick size={14} /><span>RAM</span><strong>{runtimeRam ?? "Unavailable"}</strong></div>
-            <div title={telemetry?.gpu.utilization.reason || "Live GPU utilisation"}><Gauge size={14} /><span>GPU</span><strong>{runtimeGpu === null ? "Unavailable" : `${Math.round(runtimeGpu)}%`}</strong></div>
-            <div title={telemetry?.gpu.dedicatedUsed.reason || "Dedicated VRAM"}><HardDrive size={14} /><span>VRAM</span><strong>{runtimeVram ?? "Unavailable"}</strong></div>
             <div title={telemetry?.system.disk.reason || "Project drive free space"}><HardDrive size={14} /><span>Disk</span><strong>{runtimeDisk ?? "Unavailable"}</strong></div>
             <div title="Jobs ending in error or timeout today"><AlertTriangle size={14} /><span>Job errors</span><strong className={system.errorsToday ? "dash-warn-text" : ""}>{system.errorsToday}</strong></div>
           </div>
         </section>
 
         <section className="dash-card dash-tokens" aria-label="Token usage today">
-          <header className="dash-panel-head"><div><span className="dash-eyebrow">Recorded job.usage</span><h2>{tokenDay === "Today" ? "Token Usage Today" : `Token Usage · ${tokenDay}`}</h2></div><span className="dash-muted">{hasTokenUsage ? `${tokenTotal.toLocaleString()} tokens` : "—"}</span></header>
-          {tokens.length === 0 ? <p className="dash-muted" title="No job.usage token counts were recorded today">No token counts recorded today.</p> : <div className="dash-token-bars">{tokens.map((t) => <div key={t.worker} className="dash-token-row"><span>{workerName(t.worker)}</span><span className="dash-token-track"><span style={{ width: `${(t.total / maxToken) * 100}%` }} /></span><strong>{t.total.toLocaleString()}</strong></div>)}</div>}
+          <header className="dash-panel-head"><div><span className="dash-eyebrow">From finished jobs</span><h2>{tokenDay === "Today" ? "Token Usage Today" : `Token Usage · ${tokenDay}`}</h2></div><span className="dash-muted">{hasTokenUsage ? `${tokenTotal.toLocaleString()} tokens` : "—"}</span></header>
+          {tokens.length === 0 ? <p className="dash-muted" title="No job.usage token counts were recorded today">Counts appear here after the first finished job today.</p> : <div className="dash-token-bars">{tokens.map((t) => <div key={t.worker} className="dash-token-row"><span>{workerName(t.worker)}</span><span className="dash-token-track"><span style={{ width: `${(t.total / maxToken) * 100}%` }} /></span><strong>{t.total.toLocaleString()}</strong></div>)}</div>}
         </section>
 
         {plan && plan.total > 0 ? (
@@ -1022,7 +1019,7 @@ export function Dashboard({
           </section>
         ) : (
           <section className="dash-card dash-tips" aria-label="Tips">
-            <header className="dash-panel-head"><div><span className="dash-eyebrow">Local</span><h2>Tips</h2></div><Sparkles size={15} /></header>
+            <header className="dash-panel-head"><div><h2>Tips</h2></div><Sparkles size={15} /></header>
             <p>{tip}</p>
           </section>
         )}
@@ -1031,20 +1028,20 @@ export function Dashboard({
 
       {runtimeOpen && <RuntimeDetails telemetry={telemetry} onClose={() => setRuntimeOpen(false)} />}
 
-      {drawer && (
-        <div className="dash-overlay" role="dialog" aria-modal="true" aria-label={`${drawer === "start" ? "New job" : drawer === "workers" ? "Workers" : drawer === "jobs" ? "Tasks and Jobs" : drawer === "usage" ? "Usage" : drawer === "skills" ? "Skills and Tools" : drawer === "plugins" ? "Plugins" : "Memory"} panel`} onMouseDown={(e) => { if (e.target === e.currentTarget) setDrawer(null); }}>
-          <aside className={`dash-drawer${drawer === "jobs" ? " is-jobs" : ""}`}>
-            <header className="dash-drawer-head"><div><span className="dash-eyebrow">Workspace</span><h2>{drawer === "start" ? "New job" : drawer === "jobs" ? "Tasks / Jobs" : drawer === "skills" ? "Skills & Tools" : drawer.charAt(0).toUpperCase() + drawer.slice(1)}</h2></div><button type="button" className="dash-icon-btn" aria-label="Close panel" onClick={() => setDrawer(null)}><X size={17} /></button></header>
-            {drawer === "start"
+      {shownDrawer && (
+        <div className={`dash-overlay${drawer ? "" : " is-closing"}`} aria-hidden={drawer ? undefined : true} role="dialog" aria-modal="true" aria-label={`${shownDrawer === "start" ? "New job" : shownDrawer === "workers" ? "Workers" : shownDrawer === "jobs" ? "Tasks and Jobs" : shownDrawer === "usage" ? "Usage" : shownDrawer === "skills" ? "Skills and Tools" : shownDrawer === "plugins" ? "Plugins" : "Memory"} panel`} onMouseDown={(e) => { if (e.target === e.currentTarget) setDrawer(null); }}>
+          <aside className={`dash-drawer${shownDrawer === "jobs" ? " is-jobs" : ""}`}>
+            <header className="dash-drawer-head"><div><h2>{shownDrawer === "start" ? "New job" : shownDrawer === "jobs" ? "Tasks / Jobs" : shownDrawer === "skills" ? "Skills & Tools" : shownDrawer.charAt(0).toUpperCase() + shownDrawer.slice(1)}</h2></div><button type="button" className="dash-icon-btn" aria-label="Close panel" onClick={() => setDrawer(null)}><X size={17} /></button></header>
+            {shownDrawer === "start"
               ? <JobComposer workers={workers} api={api} now={now} freebuff={freebuff} initialWorker={startWorker} onStarted={(id) => { setDrawer("jobs"); setJobsTab("jobs"); setSelectedJobId(id); onOpenJob(id); }} />
-              : drawer === "jobs"
+              : shownDrawer === "jobs"
                 ? <div className="dash-panel-content"><TasksJobsPanel api={api} snapshot={tasks} jobs={jobs} workers={workers} now={now}
                   tab={jobsTab} onTab={(next) => { setJobsTab(next); if (next === "tasks") setSelectedJobId(null); }}
                   selectedTaskId={selectedTaskId} onSelectTask={setSelectedTaskId}
                   selectedJobId={selectedJobId} onSelectJob={setSelectedJobId}
                   onOpenJobOutput={(id) => { setJobsTab("jobs"); setSelectedJobId(id); }}
                   onRefresh={() => onTasksRefresh?.()} /></div>
-                : <div className="dash-panel-content">{filteredPanels[drawer as PanelKind] ?? <p className="dash-muted">No data in this panel.</p>}</div>}
+                : <div className="dash-panel-content">{filteredPanels[shownDrawer as PanelKind] ?? <p className="dash-muted">No data in this panel.</p>}</div>}
           </aside>
         </div>
       )}

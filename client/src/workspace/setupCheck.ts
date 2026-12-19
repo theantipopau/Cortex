@@ -45,7 +45,7 @@ export function setupRows(workers: WorkerInfo[], ha: ConnStatus | null, llm: Con
       const missingKey = /missing credential/.test(w.reason ?? "");
       return { id: w.id, label: w.label, state: "fix", detail: missingKey ? "No key saved" : /missing binary/.test(w.reason ?? "") ? "Not installed" : w.reason || "Not found on this PC", fix: missingKey || w.apiOnly ? "Add its key in Providers." : HOW[w.id] ?? null, cmd: fixCommand(w) };
     }
-    return { id: w.id, label: w.label, state: "ok", detail: w.apiOnly ? "Key saved" : w.account ? `Signed in: ${w.account}` : "Installed", fix: null, signIn: SIGN_IN.has(w.id) };
+    return { id: w.id, label: w.label, state: "ok", detail: w.apiOnly ? "Key saved" : w.account ? `Signed in: ${w.account}` : "Installed", fix: null, signIn: SIGN_IN.has(w.id) && !w.account };
   });
   const hs = ha?.status ?? "not-configured";
   const push = ha?.lastPush;

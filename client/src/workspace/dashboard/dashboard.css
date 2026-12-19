@@ -27,12 +27,11 @@ body { overflow: hidden; }
   --dash-gap: 14px;
   /* motion tokens (2.9.0): one curve and three durations for every transition */
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --t-fast: 120ms;
-  --t-med: 220ms;
-  --t-slow: 400ms;
+  /* 19 Dec: one motion scale (brand.css); the font aliases come from typography.css. */
+  --t-fast: var(--dur-fast);
+  --t-med: var(--dur);
+  --t-slow: var(--dur-slow);
   --dash-accent: var(--dash-brand);
-  --dash-sans: var(--font-ui);
-  --dash-mono: var(--font-mono);
   width: 100vw;
   height: 100vh;
   min-width: 0;
@@ -121,7 +120,7 @@ body { overflow: hidden; }
 /* Your input: its own top-centre cell, the one coloured element when something waits (2.9.0). */
 .dash-input-cell { display: flex; align-items: stretch; min-width: 0; }
 .dash-input-cell > .dash-attention-wrap { display: flex; flex: 1; }
-.dash-input-cell .dash-input-btn { flex: 1; justify-content: space-between; gap: 12px; min-height: 0; padding: 10px 12px 10px 14px; border-radius: var(--dash-radius); font: 600 13px/1.2 var(--dash-sans); transition: border-color var(--t-med, 220ms) ease, background var(--t-med, 220ms) ease, box-shadow var(--t-med, 220ms) ease; }
+.dash-input-cell .dash-input-btn { flex: 1; justify-content: space-between; gap: 12px; min-height: 0; padding: 10px 12px 10px 14px; border-radius: var(--dash-radius); font: 600 13px/1.2 var(--dash-sans); transition: border-color var(--t-med, var(--dur)) var(--ease-out), background var(--t-med, var(--dur)) var(--ease-out), box-shadow var(--t-med, var(--dur)) var(--ease-out); }
 .dash-input-btn-copy { display: grid; gap: 3px; text-align: left; min-width: 0; }
 .dash-input-btn-copy small { font: 500 var(--text-xs)/1.2 var(--dash-mono); color: var(--dash-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dash-input-cell .dash-input-btn b { min-width: 34px; padding: 7px 9px; border-radius: 9px; font: 700 18px/1 var(--dash-mono); }
@@ -183,7 +182,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .dash-primary-btn:disabled, .dash-secondary-btn:disabled { opacity: .45; cursor: not-allowed; }
 .dash-autopilot-actions > * { flex: 1; }
 .dash-quick { display: grid; gap: 7px; }
-.dash-quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.dash-quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .dash-quick-grid button { all: unset; box-sizing: border-box; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 31px; padding: 5px 2px; border: 1px solid transparent; border-radius: 5px; color: var(--dash-dim); cursor: pointer; }
 .dash-quick-grid button:hover { color: var(--dash-brand); border-color: var(--dash-line); background: var(--dash-brand-soft); }
 .dash-quick-grid button:disabled { opacity: .42; cursor: not-allowed; }
@@ -232,7 +231,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .dash-count { min-width: 20px; height: 20px; display: inline-grid; place-items: center; border-radius: 5px; color: var(--dash-brand); background: var(--dash-brand-soft); font: 700 .6rem var(--dash-mono); }
 .dash-rightrail { display: flex; flex-direction: column; gap: 10px; overflow: hidden; padding-right: 2px; }
 .dash-splitter { grid-column: 3; grid-row: 1; align-self: stretch; display: grid; place-items: center; cursor: col-resize; touch-action: none; border-radius: 999px; }
-.dash-splitter i { width: 3px; height: 44px; border-radius: 99px; background: var(--dash-line); transition: background .15s, height .15s; }
+.dash-splitter i { width: 3px; height: 44px; border-radius: 99px; background: var(--dash-line); transition: background var(--dur-fast), height var(--dur-fast); }
 .dash-splitter:hover i, .dash-splitter:focus-visible i { height: 72px; background: var(--dash-brand); }
 .dash-console-shell { grid-column: 4; grid-row: 1; position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; border: 1px solid var(--dash-line); border-radius: var(--dash-radius); background: linear-gradient(160deg, rgba(21, 23, 28, .94), rgba(12, 13, 16, .96)); }
 /* The Opus meter wraps to its own line; on one 40 px row the status pill drew over it (28 Nov). */
@@ -246,7 +245,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .dash-console-count { min-width: 18px; height: 18px; display: inline-grid; place-items: center; flex: none; border-radius: 99px; color: var(--dash-brand); background: var(--dash-brand-soft); font: 700 10px var(--dash-mono); }
 .dash-ha-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--dash-off); }
 .dash-ha-dot.is-on { background: var(--dash-ok); }
-.dash-console-chevron { flex: none; color: var(--dash-dim); transition: transform .15s; }
+.dash-console-chevron { flex: none; color: var(--dash-dim); transition: transform var(--dur-fast); }
 .dash-console-chevron.is-open { transform: rotate(180deg); }
 .dash-console-restore { all: unset; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 27px; margin-right: 7px; padding: 0 7px; cursor: pointer; color: var(--dash-brand); border: 1px solid rgba(167, 139, 250, .35); border-radius: 5px; font: 600 10px var(--dash-mono); }
 .dash-console-restore:hover { background: var(--dash-brand-soft); }
@@ -338,9 +337,9 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .dash-statusbar-item strong { color: var(--dash-text); }
 .dash-statusbar-tip { display: inline-flex; align-items: center; gap: 5px; min-width: 0; margin-left: auto; }
 .dash-statusbar-tip .truncate { max-width: 430px; }
-.dash-statusbar-chevron { flex: none; transition: transform .15s ease; }
+.dash-statusbar-chevron { flex: none; transition: transform var(--dur-fast) var(--ease-out); }
 .dash-statusbar-chevron.is-open { transform: rotate(180deg); }
-.dash-bottom-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.1fr 1.1fr 1fr; gap: var(--dash-gap); }
+.dash-bottom-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1fr) minmax(0, 1.35fr); gap: var(--dash-gap); }
 .dash-sys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; }
 .dash-sys-grid > div { display: grid; grid-template-columns: 15px 1fr auto; gap: 5px; align-items: center; min-width: 0; color: var(--dash-dim); font: .57rem var(--dash-mono); }
 .dash-sys-grid strong { color: var(--dash-text); font-size: .65rem; }
@@ -367,7 +366,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .brain-orbit { fill: none; stroke: var(--dash-line); stroke-width: 1; stroke-dasharray: 2 8; opacity: .55; }
 .brain-orbit.outer { stroke-dasharray: 1 9; opacity: .35; }
 .brain-node { cursor: pointer; color: var(--dash-dim); }
-.brain-node-bg { fill: rgba(21, 23, 28, .94); stroke: var(--dash-line); stroke-width: 1; transition: stroke .18s, fill .18s; }
+.brain-node-bg { fill: rgba(21, 23, 28, .94); stroke: var(--dash-line); stroke-width: 1; transition: stroke var(--dur), fill var(--dur); }
 .brain-node:hover .brain-node-bg, .brain-node:focus-visible .brain-node-bg, .brain-node.is-selected .brain-node-bg { fill: rgba(24, 26, 32, .98); stroke: var(--dash-brand); stroke-width: 1.6; }
 .brain-node.is-active .brain-node-bg { stroke: var(--dash-brand); }
 .brain-node.is-dim { opacity: .3; }
@@ -445,7 +444,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .brain-node-badge .dash-provider-logo { width: 23px; height: 23px; }
 
 /* compact Brain: 56px badges with quota rings, names and status glyphs */
-.brain-badge-bg { fill: rgba(18, 19, 24, .98); stroke: var(--dash-line); stroke-width: 1.5; transition: stroke .16s, fill .16s; }
+.brain-badge-bg { fill: rgba(18, 19, 24, .98); stroke: var(--dash-line); stroke-width: 1.5; transition: stroke var(--dur-fast), fill var(--dur-fast); }
 .brain-node:hover .brain-badge-bg, .brain-node:focus-visible .brain-badge-bg, .brain-node.is-selected .brain-badge-bg { fill: rgba(24, 26, 32, 1); stroke: var(--dash-brand); }
 .brain-node.is-active .brain-badge-bg { stroke: var(--dash-brand); stroke-width: 2.5; }
 .brain-badge-active { fill: none; stroke: var(--dash-brand); stroke-width: 1; opacity: .42; }
@@ -456,7 +455,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .brain-badge-logo { display: grid; place-items: center; width: 33.6px; height: 33.6px; }
 .brain-badge-variant-chip { pointer-events: none; }
 .brain-badge-variant-chip rect { fill: rgba(12, 13, 16, .98); stroke: var(--dash-line); stroke-width: 1; }
-.brain-badge-variant-chip text { font: 700 7px var(--dash-mono); letter-spacing: .02em; }
+.brain-badge-variant-chip text { font: 700 9.5px var(--font-ui); }
 .brain-badge-status { stroke: rgba(12, 13, 16, .95); stroke-width: 1.5; }
 .brain-badge-status.idle { fill: rgba(94, 234, 212, .72); }
 .brain-badge-status.busy { fill: var(--dash-live); }
@@ -1040,7 +1039,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .dash-centre-head { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 32px; }
 .dash-centre-head > .dash-tabs { flex: none; border-bottom: 0; }
 .dash-centre-head { border-bottom: 1px solid var(--dash-line); padding-bottom: 2px; }
-.dash-now { all: unset; flex: 1; height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 12px; border: 1px solid var(--dash-line); border-radius: 9px; background: rgba(18, 19, 24, .7); color: var(--dash-text); font: 500 var(--text-sm)/1 var(--dash-sans); cursor: pointer; transition: background var(--t-med, 220ms) ease, border-color var(--t-med, 220ms) ease; }
+.dash-now { all: unset; flex: 1; height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 12px; border: 1px solid var(--dash-line); border-radius: 9px; background: rgba(18, 19, 24, .7); color: var(--dash-text); font: 500 var(--text-sm)/1 var(--dash-sans); cursor: pointer; transition: background var(--t-med, var(--dur)) var(--ease-out), border-color var(--t-med, var(--dur)) var(--ease-out); }
 .dash-now:disabled { cursor: default; }
 .dash-now:not(:disabled):hover, .dash-now:focus-visible { border-color: rgba(94, 234, 212, .5); }
 .dash-now i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dash-off); }
@@ -1062,7 +1061,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .brain-core-halo.is-breathing { transform-box: fill-box; transform-origin: center; animation: brain-breathe 6s ease-in-out infinite; }
 .brain-core-shock { fill: none; stroke: var(--dash-brand); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: brain-shock 1.2s cubic-bezier(.2, .8, .2, 1) both; pointer-events: none; }
 .brain-stars circle { fill: rgba(200, 245, 238, .8); animation: brain-twinkle 6s ease-in-out infinite; }
-.brain-halo { fill: none; stroke: rgba(251, 191, 36, .16); transition: stroke-width var(--t-slow, 400ms) ease; }
+.brain-halo { fill: none; stroke: rgba(251, 191, 36, .16); transition: stroke-width var(--t-slow, 400ms) var(--ease-out); }
 .brain-halo.is-hot { stroke: rgba(255, 120, 80, .22); animation: brain-hot 3s ease-in-out infinite; }
 @keyframes brain-breathe { 50% { transform: scale(1.06); opacity: .65; } }
 @keyframes brain-shock { from { transform: scale(1); opacity: .9; } to { transform: scale(2.1); opacity: 0; } }
@@ -1078,7 +1077,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .dash[data-engine="codex"] { --dash-accent: #9fb4bd; }
 .dash[data-engine="claude-fable"] { --dash-accent: #f2c14e; }
 .dash[data-engine="claude-sonnet"] { --dash-accent: #ffa36b; }
-.dash .brain-core-ring, .dash .brain-core-shock { stroke: var(--dash-accent); transition: stroke var(--t-slow) var(--ease); }
+.dash .brain-core-ring, .dash .brain-core-shock { stroke: var(--dash-accent); transition: stroke var(--t-slow) var(--var(--ease-out)); }
 .dash .brain-core-inner { color: var(--dash-accent); }
 @media (prefers-reduced-motion: reduce) { .dash { --t-fast: 0ms; --t-med: 0ms; --t-slow: 0ms; } }
 /* Readable floor for the last small labels outside the typography block above. */
@@ -1104,7 +1103,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 /* Plan card (2.9.0): live checklist from .cortex/plan.md in place of Tips. */
 .dash-plan-card { display: flex; flex-direction: column; gap: 5px; }
 .dash-plan-bar { display: block; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .06); overflow: hidden; }
-.dash-plan-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--dash-live), #7cf0d9); transition: width var(--t-slow) var(--ease); }
+.dash-plan-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--dash-live), #7cf0d9); transition: width var(--t-slow) var(--var(--ease-out)); }
 .dash-plan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .dash-plan-list li { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--text-sm); color: var(--dash-dim); }
 .dash-plan-list li i { flex: none; width: 10px; height: 10px; border: 1.5px solid var(--dash-line); border-radius: 3px; }
@@ -1285,7 +1284,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .chat-tool > button:hover { color: var(--dash-text); }
 .chat-tool > button strong { color: var(--dash-text); font-weight: 600; }
 .chat-tool > button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-tool-chev { flex: none; transition: transform .15s; }
+.chat-tool-chev { flex: none; transition: transform var(--dur-fast); }
 .chat-tool.is-open .chat-tool-chev { transform: rotate(90deg); }
 .chat-tool pre { margin: 2px 0 6px 20px; padding: 8px 10px; max-height: 240px; overflow: auto; border-radius: 6px; background: rgba(0, 0, 0, .35); color: var(--dash-dim); font: 12px/1.45 "JetBrains Mono", monospace; white-space: pre-wrap; word-break: break-word; }
 .chat-note { margin: 4px 0; color: #ffd28a; font: .8rem var(--dash-sans); }
@@ -1419,7 +1418,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .chat-banner button, .chat-jump { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid rgba(139, 147, 163, .25); border-radius: 999px; background: #15171c; color: var(--dash-text); font: 12px var(--font-ui); cursor: pointer; }
 .chat-jump { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); z-index: 2; }
 .chat-view .chat-note { margin: 0 12px 6px; }
-.chat-view .chat-input { flex-direction: column; align-items: stretch; gap: 0; margin: 0 10px 10px; padding: 0; border: 1px solid rgba(139, 147, 163, .2); border-radius: 14px; background: linear-gradient(180deg, #15171c, #10161E); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 10px 26px rgba(0, 0, 0, .3); transition: border-color .15s, box-shadow .15s; }
+.chat-view .chat-input { flex-direction: column; align-items: stretch; gap: 0; margin: 0 10px 10px; padding: 0; border: 1px solid rgba(139, 147, 163, .2); border-radius: 14px; background: linear-gradient(180deg, #15171c, #10161E); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 10px 26px rgba(0, 0, 0, .3); transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
 .chat-view .chat-input:focus-within { border-color: rgba(167, 139, 250, .45); box-shadow: 0 0 0 3px rgba(167, 139, 250, .08), 0 10px 26px rgba(0, 0, 0, .3); }
 .chat-view .chat-input textarea { min-height: 0; max-height: 200px; padding: 11px 13px 4px; border: 0; border-radius: 14px 14px 0 0; background: none; font: 14px/1.5 var(--font-ui); }
 .chat-view .chat-input textarea:focus { border: 0; }
@@ -1460,7 +1459,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .dash-goal-text { margin: 0; color: var(--dash-text); font: 600 1.12rem/1.35 var(--font-ui); letter-spacing: -.01em; overflow-wrap: anywhere; }
 .dash-goal.is-empty .dash-goal-text { color: var(--dash-dim); font-weight: 400; font-size: .92rem; }
 .dash-goal-progress { height: 5px; border-radius: 999px; background: rgba(139, 147, 163, .14); overflow: hidden; }
-.dash-goal-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--dash-live), #5FC8F0 60%, #8B7CF6); transition: width .4s ease; }
+.dash-goal-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--dash-live), #5FC8F0 60%, #8B7CF6); transition: width .4s var(--ease-out); }
 .dash-goal-stats { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; flex-wrap: wrap; justify-content: flex-end; }
 .dash-goal-stats li { display: grid; justify-items: center; min-width: 64px; padding: 6px 8px; border: 1px solid rgba(139, 147, 163, .14); border-radius: 10px; background: rgba(12, 13, 16, .5); }
 .dash-goal-stats strong { font: 600 1.05rem/1.1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--dash-text); }
@@ -1537,3 +1536,58 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .brain-canvas-wrap.is-static .brain-pulse { animation: none !important; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .brain-pulse { animation: none !important; opacity: 1; } }
 .brain-arm-label { font: 500 12px/1 var(--font-mono); paint-order: stroke; stroke: var(--c-bg); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+
+/* ── 19 Dec audit pass (docs/cortex-ui-backend-audit-2026-12-19.md) ─────────────────────────── */
+
+/* 1. A provenance label sits under its title, not above it as an eyebrow. */
+.dash :is(.dash-panel-head, .dash-drawer-head) > div:has(> .dash-eyebrow + h2) { display: flex; flex-direction: column-reverse; gap: 2px; }
+.dash :is(.dash-panel-head, .dash-drawer-head) > div > .dash-eyebrow { color: var(--dash-dim); font-weight: var(--weight-regular); }
+
+/* 2. Monospace is for data and paths. Status words in the Brain use the UI face with tabular numbers. */
+.brain-core-state, .brain-arm-label { font-family: var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.brain-core-state { font-weight: 600; text-transform: none; }
+
+/* 3. Nothing renders under 11 px. */
+.chat-who small { font-size: 11px; }
+
+/* 6. State cards: a full tinted border and fill instead of a bar down one side. */
+.chat-job { border-left-width: 1px; border-left-color: var(--dash-line-soft); }
+.chat-job.is-running, .chat-job.is-queued { border-color: rgba(94, 234, 212, .32); background: var(--tint-live); }
+.chat-job.is-done { border-color: rgba(94, 234, 212, .22); }
+.chat-job.is-error, .chat-job.is-refused, .chat-job.is-timeout { border-color: rgba(251, 113, 133, .35); background: var(--tint-crit); }
+.task-card { border-left-width: 1px; }
+.dash-plan-peek, .task-plan-step { border-left: 0; padding-left: 0; }
+.chat-tool { border-left: 0; }
+
+/* 10. One status pill: same case, tinted fill, no outline. Cancel waits for the row and asks twice. */
+.dash .ws-job-state, .dash .ws-job-warn { border-color: transparent; background: var(--tint-brand); text-transform: none; letter-spacing: 0; }
+.dash .ws-job-state.running { background: var(--tint-live); }
+.dash .ws-job-state.queued { background: var(--tint-warn); }
+.dash .ws-job-warn { background: var(--tint-warn); }
+.dash .ws-job-cancel { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+.dash .ws-job:is(:hover, :focus-within) .ws-job-cancel, .dash .ws-job.is-sel .ws-job-cancel, .dash .ws-job-cancel.is-armed { opacity: 1; }
+.dash .ws-job-cancel.is-armed { color: #fff; background: var(--dash-crit); border-color: var(--dash-crit); }
+@media (hover: none) { .dash .ws-job-cancel { opacity: 1; } }
+
+/* 11. Brain: idle arms stay readable; the starfield stays in the background. */
+.brain-node.is-dim { opacity: .55; }
+.brain-arm.is-dim { opacity: .4; }
+.brain-stars circle { fill: rgba(200, 245, 238, .45); }
+
+/* 12. Composer: the key hint shows while typing, at a readable contrast. */
+.chat-hint { opacity: 0; transition: opacity var(--dur) var(--ease-out); }
+.chat-input:focus-within .chat-hint { opacity: 1; }
+
+/* 14. Press feedback on buttons; never on keyboard-repeat surfaces. */
+.dash :is(.dash-primary-btn, .dash-secondary-btn, .dash-quick-grid button, .chat-send, .settings-btn):active:not(:disabled) { transform: scale(.97); }
+.dash :is(.dash-primary-btn, .dash-secondary-btn, .dash-quick-grid button, .chat-send) { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .dash :is(.dash-primary-btn, .dash-secondary-btn, .dash-quick-grid button, .chat-send, .settings-btn):active { transform: none; } }
+
+/* 8. The sidebar fits a 768 px tall window without scrolling. */
+@media (max-height: 820px) { .dash-nav-item { padding-block: 5px; } .dash-autopilot { gap: 6px; } }
+
+/* 14. Drawers slide out as they slid in (Dashboard keeps the drawer mounted for 180 ms). */
+@keyframes dash-slide-out { to { transform: translateX(18px); opacity: 0; } }
+@keyframes dash-fade-out { to { opacity: 0; } }
+.dash-overlay.is-closing { pointer-events: none; animation: dash-fade-out var(--dur) var(--ease-out) forwards; }
+.dash-overlay.is-closing > .dash-drawer { animation: dash-slide-out var(--dur) var(--ease-out) forwards; }

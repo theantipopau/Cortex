@@ -84,8 +84,8 @@ function CompactNode({ node, interactive = true, placement, selected, dim, now, 
       </foreignObject>
       {variant && (
         <g className="brain-badge-variant-chip" transform="translate(-25 21.5)" aria-hidden="true">
-          <rect x="-6" y="-5.5" width="12" height="11" rx="5.5" />
-          <text x="0" y="2.5" textAnchor="middle" fill={node.provider.accent}>{variant}</text>
+          <rect x="-7.5" y="-7" width="15" height="14" rx="7" />
+          <text x="0" y="3.2" textAnchor="middle" fill={node.provider.accent}>{variant}</text>
         </g>
       )}
       <circle className={`brain-badge-status ${warn ? "degraded" : node.status}`} cx={statusX} cy={statusY} r={STATUS_BADGE_R} />
@@ -378,7 +378,7 @@ export function BrainView({ model: fullModel, core, now, reducedMotion = false, 
       <header className="brain-toolbar">
         <div>
           <h2>Brain View</h2>
-          <p>{model.links.length ? `${model.links.length} live ${model.links.length === 1 ? "arm" : "arms"} · updates from job registry` : core.working ? "Cortex is thinking · no job running" : core.status !== "READY" ? `Cortex is ${core.status.toLowerCase()} · no job running` : (jobs.some((j) => j.endedAt !== undefined) ? `${jobs.filter((j) => j.endedAt !== undefined).length} recent jobs · none running` : "Idle arms · no job running")}</p>
+          <p>{model.links.length ? `${model.links.length} live ${model.links.length === 1 ? "arm" : "arms"}` : core.working ? "Cortex is thinking · no job running" : core.status !== "READY" ? `Cortex is ${core.status.toLowerCase()} · no job running` : (jobs.some((j) => j.endedAt !== undefined) ? `${jobs.filter((j) => j.endedAt !== undefined).length} recent jobs · none running` : "Idle arms · no job running")}</p>
         </div>
         <div className="brain-controls">
           {compact && (

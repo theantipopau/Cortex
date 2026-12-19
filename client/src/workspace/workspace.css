@@ -342,9 +342,9 @@ html.is-wall { font-size: clamp(16px, calc(.35vw + .55vh), 30px); }
 .ws-ask-log p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ws-ask-q { color: var(--dim); }
 .ws-ask-q::before { content: "You: "; color: var(--dim); }
-.ws-ask-a { color: var(--text); padding-left: .6rem; border-left: 2px solid var(--accent, #4fd1ff); }
+.ws-ask-a { color: var(--text); padding: .4rem .6rem; border: 1px solid rgba(167, 139, 250, .25); border-radius: 6px; background: rgba(167, 139, 250, .05); }
 .ws-ask-a.is-wait { color: var(--dim); }
-.ws-ask-err { color: var(--warn, #fbbf24); padding-left: .6rem; border-left: 2px solid var(--warn, #fbbf24); }
+.ws-ask-err { color: var(--warn, #fbbf24); padding: .4rem .6rem; border: 1px solid rgba(251, 191, 36, .3); border-radius: 6px; background: rgba(251, 191, 36, .06); }
 .ws-ask-form { display: flex; gap: .4rem; align-items: center; }
 .ws-ask-form input { flex: 1; min-width: 0; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: #06101a; color: var(--text); font: 12px var(--mono); }
 .ws-ask-mic { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--dim); cursor: pointer; }

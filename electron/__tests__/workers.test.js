@@ -304,6 +304,15 @@ test('Claude Cortex loads only the built-in tools it uses (3.1.7: 38k tokens a c
   assert.ok(advisorSpec({ engine: 'claude' }).launch.args.includes('--tools'), 'also without the MCP server');
 });
 
+test('Claude Cortex skips user plugins and hooks but keeps project settings (19 Dec: 71k to 26k tokens on turn one)', () => {
+  for (const engine of ['claude', 'claude-sonnet']) {
+    for (const mcpConfig of ['c.json', undefined]) {
+      const args = advisorSpec({ engine, mcpConfig }).launch.args;
+      assert.equal(args[args.indexOf('--setting-sources') + 1], 'project,local', engine);
+    }
+  }
+});
+
 // 3.1.7 final review: Groq attachments were cut to 16,000 chars (R5) but the prompt still said 48 KB.
 test('the Cortex prompt states the Groq attachment limit', () => {
   const { CORTEX_PROMPT } = require('../workers.js');

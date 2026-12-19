@@ -17,7 +17,7 @@
 }
 .dash .dash-statusbar-toggle:hover { color: var(--dash-brand); background: var(--dash-brand-soft); }
 .dash .dash-statusbar-toggle:focus-visible { outline: 2px solid var(--dash-brand); outline-offset: -3px; }
-.dash .dash-statusbar-chevron { transition: transform .15s ease; }
+.dash .dash-statusbar-chevron { transition: transform var(--dur-fast) var(--ease-out); }
 .dash .dash-statusbar-chevron.is-open { transform: rotate(180deg); }
 
 .runtime-drawer { width: min(840px, 96vw); overflow-y: auto; scrollbar-width: thin; background: #0b161a; }
@@ -122,7 +122,7 @@
 .dash-gantt-now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -2px; background: var(--dash-live); }
 .dash-gantt-label { color: var(--dash-text); }
 .dash-gantt-track { position: relative; height: 16px; border-radius: 6px; background: rgba(255, 255, 255, .04); }
-.dash-gantt-bar { all: unset; position: absolute; top: 2px; bottom: 2px; min-width: 4px; border-radius: 4px; background: rgba(94, 234, 212, .7); cursor: pointer; transition: filter var(--t-fast, 120ms) ease; }
+.dash-gantt-bar { all: unset; position: absolute; top: 2px; bottom: 2px; min-width: 4px; border-radius: 4px; background: rgba(94, 234, 212, .7); cursor: pointer; transition: filter var(--t-fast, var(--dur-fast)) var(--ease-out); }
 .dash-gantt-bar:hover, .dash-gantt-bar:focus-visible { filter: brightness(1.35); outline: 1px solid var(--dash-text); }
 .dash-gantt-bar.running, .dash-gantt-bar.queued { background: var(--dash-live); animation: dash-gantt-live 1.6s ease-in-out infinite; }
 .dash-gantt-bar.error, .dash-gantt-bar.timeout, .dash-gantt-bar.cancelled { background: var(--dash-crit); }

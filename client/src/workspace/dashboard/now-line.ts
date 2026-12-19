@@ -38,7 +38,8 @@ export function nowLine({ eng, working, jobs, reviews, workers, run, now, planSt
   // Goals often start with "Autopilot:" already (13 Nov: "Autopilot: Autopilot: Packaged bot cost").
   const runText = `${run ? ` Autopilot: ${clip(String(run.goal).replace(/^\s*autopilot\s*:\s*/i, ""), 70)}, ${mins(run.remainingMs)} left.` : ""}${limit}`;
   if (live.length) {
-    const parts = live.slice(0, 3).map((j) => `${label(j.worker)}${jobModel(j) ? ` (${jobModel(j)})` : ""} ${j.state === "queued" ? "queued" : `${mins(now - j.startedAt)}`}`);
+    const named = (j: Job) => { const m = jobModel(j); return m && !label(j.worker).toLowerCase().includes(m.toLowerCase()) ? ` (${m})` : ""; };
+    const parts = live.slice(0, 3).map((j) => `${label(j.worker)}${named(j)} ${j.state === "queued" ? "queued" : `${mins(now - j.startedAt)}`}`);
     return { tone: "busy", text: `Running ${live.length} job${live.length === 1 ? "" : "s"}: ${parts.join(", ")}${live.length > 3 ? ", ..." : ""}.${runText}`, target: "jobs" };
   }
   if (working) return { tone: "busy", text: `Cortex is thinking.${runText}`, target: "cortex" };

@@ -17,4 +17,14 @@ describe("setup check", () => {
     expect(by.ha).toMatchObject({ state: "fix", detail: "Last push failed (HTTP 404)" });
     expect(by["local-llm"]).toMatchObject({ state: "off" });
   });
+
+  it("offers Sign in only when no account is signed in", () => {
+    const rows = setupRows([
+      { id: "claude-sonnet", label: "Claude Sonnet", enabled: true, available: true, account: "Claude Max plan" },
+      { id: "codex", label: "Codex", enabled: true, available: true },
+    ], null, null);
+    const by = Object.fromEntries(rows.map((r) => [r.id, r]));
+    expect(by["claude-sonnet"]).toMatchObject({ detail: "Signed in: Claude Max plan", signIn: false });
+    expect(by.codex).toMatchObject({ detail: "Installed", signIn: true });
+  });
 });

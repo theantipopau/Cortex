@@ -18,6 +18,11 @@ describe("nowLine", () => {
     expect(l.text).toContain("Freebuff");
     expect(nowLine({ ...base, decisions: [dec("D-30", now)] }).tone).toBe("idle");
   });
+  // 19 Dec: "Claude Sonnet (Sonnet) 4 min" repeated the model the worker name already says.
+  it("drops a model the worker name already contains", () => {
+    const l = nowLine({ ...base, jobs: [{ id: "a", worker: "claude-sonnet", model: "sonnet", state: "running", startedAt: now - 4 * 60000 } as Job] });
+    expect(l.text).toBe("Running 1 job: Claude Sonnet 4 min.");
+  });
   it("says when Cortex is down or stuck", () => {
     expect(nowLine({ ...base, eng: { ...eng, cortexDown: true } }).tone).toBe("down");
     expect(nowLine({ ...base, eng: { ...eng, startup: "blocked", startupDetail: "repository trust confirmation" } }).text).toContain("repository trust confirmation");

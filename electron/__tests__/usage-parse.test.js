@@ -152,7 +152,9 @@ test("claude: the footer warning updates the 5-hour reading when it is newer tha
   const { parseClaudeUsage } = require('../usage-parse');
   const T = Date.UTC(2026, 10, 13, 9, 0);
   const w = parseClaudeUsage("Current session\n  71% used\n  Resets 9pm (Australia/Canberra)\nlater\nYou\u2019ve used 95% of your 5-hour limit · resets 9pm (Australia/Canberra) · /upgrade", T);
-  assert.deepStrictEqual(w.map((x) => [x.label, x.percentUsed, x.resetsAt]), [['Claude · session (5-hour)', 95, '2026-11-13T11:00:00.000Z']]);
+  // 19 Dec: resets are read in the machine's zone (see claudeResetAt), so expect the next local 9pm.
+  const next9 = new Date(2026, 10, 13, 21, 0); if (next9.getTime() <= T) next9.setDate(next9.getDate() + 1);
+  assert.deepStrictEqual(w.map((x) => [x.label, x.percentUsed, x.resetsAt]), [['Claude · session (5-hour)', 95, next9.toISOString()]]);
   const older = parseClaudeUsage("You've used 95% of your 5-hour limit · resets 9pm (UTC)\nCurrent session\n  3% used", T);
   assert.strictEqual(older[0].percentUsed, 3, 'a newer /usage panel wins over an older footer');
 });

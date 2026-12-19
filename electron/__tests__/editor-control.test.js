@@ -60,7 +60,7 @@ test('open times out with a reason when the MCP port never answers', async () =>
   assert.match(r.reason, /not ready after 30 s/);
 });
 
-test('close is graceful, refuses while a job runs, and reports a save prompt instead of killing', async () => {
+test('close is graceful, refuses while a job runs, and reports a save prompt instead of killing', { skip: process.platform !== 'win32' && 'Windows paths and tools only' }, async () => {
   const busy = mk({ busy: true, mcpAfter: 1 });
   await busy.ed.open('unreal');
   assert.match((await busy.ed.close('unreal')).reason, /job is running/);
@@ -140,7 +140,7 @@ test('with no path set and no registry key, the Epic Launcher list finds the eng
   assert.deepStrictEqual(spawned, [path.join(engine, 'Engine', 'Binaries', 'Win64', 'UnrealEditor.exe')]);
 });
 
-test('close with save saves Unreal first; a failed save blocks the close instead of hitting the prompt', async () => {
+test('close with save saves Unreal first; a failed save blocks the close instead of hitting the prompt', { skip: process.platform !== 'win32' && 'Windows paths and tools only' }, async () => {
   const order = [];
   const t = mk({ mcpAfter: 1 }); // for its project folder and config only
   const { createEditorControl: make } = require('../editor-control');
@@ -189,7 +189,7 @@ test('the idle closer saves only after a clean last editor job; the saver reads 
   assert.strictEqual(calls[1], 'closed');
 });
 
-test('every close outcome is reported to onClose, and the idle closer waits 8 minutes by default', async () => {
+test('every close outcome is reported to onClose, and the idle closer waits 8 minutes by default', { skip: process.platform !== 'win32' && 'Windows paths and tools only' }, async () => {
   const t = mk({ mcpAfter: 1 });
   const seen = [];
   const { createEditorControl: make, createEditorIdleCloser } = require('../editor-control');

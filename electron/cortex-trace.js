@@ -108,7 +108,11 @@ function createCortexTrace({
     return info();
   }
 
+  // 19 Dec: one closing line answers "what did this session do" without parsing the whole log.
+  const counts = { inputs: 0, appLines: 0, events: {} };
   function close() {
+    if (closed) return;
+    if (on && file) record('event', { name: 'summary', data: { ...counts, minutes: Math.round((now() - startedAt) / 60000) } });
     closed = true;
     file = null;
   }
@@ -127,8 +131,14 @@ function createCortexTrace({
       record('output', outBuf);
       outBuf = '';
     },
-    input: (data) => record('input', data),
-    event: (name, data) => record('event', { name, data }),
+    input: (data) => {
+      // Terminal focus reports (ESC[I / ESC[O) were 1,087 input records by 19 Dec and say nothing.
+      if (/^\u001b\[[IO]$/.test(data)) return;
+      counts.inputs += 1;
+      if (typeof data === 'string' && data.startsWith('[cortex]')) counts.appLines += 1;
+      record('input', data);
+    },
+    event: (name, data) => { counts.events[name] = (counts.events[name] || 0) + 1; record('event', { name, data }); },
   };
 }
 

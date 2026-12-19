@@ -103,7 +103,7 @@ test('everything missing => no-data', async () => {
   assert.deepEqual(snaps[0].data.missing.slice().sort(), ['antigravity', 'claude', 'freebuff']);
 });
 
-test("memory lists the loaded project's md files with sizes", async () => {
+test("memory lists the loaded project's md files with sizes", { skip: process.platform !== 'win32' && 'Windows paths and tools only' }, async () => {
   const r = makeRoots();
   const { snaps } = await run({ ...r, getProjectPath: () => PROJ });
   const m = snaps[0].data.memory;

@@ -6,6 +6,10 @@ const path = require('node:path');
 const { EventEmitter } = require('node:events');
 const { PassThrough } = require('node:stream');
 const { createAdapters, probeWorkers, freebuffTrustShim } = require('../job-adapters');
+// 19 Dec: the adapters unref their timers so they never hold the app open. With nothing else
+// alive (CI runners), the test process emptied its event loop mid-test; this keeps it alive.
+const keepAlive = setInterval(() => {}, 60 * 1000);
+test.after(() => clearInterval(keepAlive));
 
 const fx = (n) => fs.readFileSync(path.join(__dirname, 'fixtures', 'jobs', n), 'utf8');
 
@@ -652,7 +656,7 @@ test('codex turn.failed becomes an error; command items stream as $ lines', asyn
   assert.deepStrictEqual(lines, ['$ ls']);
 });
 
-test('codex grants read access to the MinGW root when g++ is outside the workspace', async () => {
+test('codex grants read access to the MinGW root when g++ is outside the workspace', { skip: process.platform !== 'win32' && 'Windows paths and tools only' }, async () => {
   const f = fakeSpawn({ stdout: fx('codex-ok.jsonl') });
   const ad = createAdapters({ spawn: f.spawn, resolve: (c) => c === 'g++' ? 'C:\\mingw64\\bin\\g++.exe' : c, env: {}, platform: 'win32' });
   await ad.codex.run({ task: 't', mode: 'read', cwd: '/p', signal: sig(), onLine() {} });

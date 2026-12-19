@@ -50,10 +50,13 @@ describe("JobsPanel", () => {
     expect(screen.getByText("queued")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /cancel/i })).toHaveLength(1);
   });
-  it("cancel calls api.jobsCancel(id)", async () => {
+  // 19 Dec: one stray click cancelled a running job; Cancel now asks once more before it acts.
+  it("cancel asks for a second click, then calls api.jobsCancel(id)", async () => {
     const api = mk();
     render(<JobsPanel jobs={[job({ id: "abcd" })]} api={api} now={NOW} labelOf={labelOf} />);
     await userEvent.click(screen.getByRole("button", { name: /cancel/i }));
+    expect(api.jobsCancel).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Confirm cancel" }));
     expect(api.jobsCancel).toHaveBeenCalledWith("abcd");
   });
   it("clicking a job shows its output read-only, escaping HTML", async () => {
@@ -192,7 +195,7 @@ describe("JobsPanel worker outcome", () => {
       job({ id: "bbbb", state: "running", startedAt: NOW - 300000 }),
     ]} api={mk()} now={NOW} labelOf={labelOf} />);
     expect(screen.getByText("blocked")).toBeTruthy();
-    expect(screen.getByText("quiet 5m")).toBeTruthy();
+    expect(screen.getByText("no output 5m")).toBeTruthy();
     expect(screen.queryByText("done")).toBeNull();
   });
 });

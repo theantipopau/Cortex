@@ -39,6 +39,14 @@ async function waitForServer(url) {
   throw new Error(`Vite did not start at ${url}`);
 }
 
+// 19 Dec: writes to docs/audit failed now and then with UNKNOWN on open, a different file each run
+// (another process briefly holding it). Retry a few times before giving up.
+async function writePng(file, data) {
+  for (let i = 0; ; i++) {
+    try { await fs.writeFile(file, data); return; } catch (e) { if (i >= 4) throw e; await wait(300); }
+  }
+}
+
 async function stopVite() {
   if (!vite) return;
   try { vite.kill(); } catch { /* best effort */ }
@@ -501,7 +509,7 @@ async function run() {
         await annotate(win, result);
         const png = await win.capturePage();
         const name = `render-audit-${state}-${width}x${height}.png`;
-        await fs.writeFile(path.join(outDir, name), png.toPNG());
+        await writePng(path.join(outDir, name), png.toPNG());
         result.png = path.join('docs', 'audit', name);
         result.legend = await auditLegend(win, result);
         runs.push(result);
@@ -550,7 +558,7 @@ async function run() {
       const result = await auditPage(win, state, width, height);
       const png = await win.capturePage();
       const name = `render-audit-${state}-${width}x${height}.png`;
-      await fs.writeFile(path.join(outDir, name), png.toPNG());
+      await writePng(path.join(outDir, name), png.toPNG());
       result.png = path.join('docs', 'audit', name);
       runs.push(result);
       const drawerNarrow = !!result.runtime.drawerBox && result.runtime.drawerBox.width < 700;

@@ -24,6 +24,18 @@ export function usageText(u: Job["usage"]): string {
 /** A finished process can still be work that failed: show what the worker reported. */
 const shownState = (j: Job) => (j.state === "done" && (j.report?.status === "blocked" || j.report?.status === "partial") ? j.report.status : j.state);
 
+/** Cancel asks once more before it acts: the first click arms it for 4 s (19 Dec: a stray click cancelled a job). */
+function CancelJob({ onCancel }: { onCancel: () => void }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  return <button type="button" className={`ws-job-cancel${armed ? " is-armed" : ""}`} onBlur={() => setArmed(false)}
+    onClick={() => { if (armed) { setArmed(false); onCancel(); } else setArmed(true); }}>{armed ? "Confirm cancel" : "Cancel"}</button>;
+}
+
 export function JobsPanel({ jobs, api, now, labelOf, sel: selProp, onSel, filter, onClearFilter }: {
   jobs: Job[]; api: Pick<OverlayApi, "jobsOutput" | "jobsCancel" | "jobsDiff">; now: number; labelOf: (id: string) => string;
   /** controlled selection (the parent can open a job); falls back to local state */
@@ -86,7 +98,7 @@ export function JobsPanel({ jobs, api, now, labelOf, sel: selProp, onSel, filter
           {selJob.model && <span className="ws-job-model">{selJob.model}</span>}
           {selJob.model && selJob.modelActive && selJob.modelActive !== selJob.model && <span className="ws-job-warn" title={`Asked for ${selJob.model}; the Freebuff footer showed ${selJob.modelActive}`}>ran {selJob.modelActive}</span>}
           <span className="ws-job-meta">{fmt((selJob.endedAt ?? now) - selJob.startedAt)}</span>
-          {LIVE.has(selJob.state) && <button type="button" className="ws-job-cancel" onClick={() => void api.jobsCancel(selJob.id)}>Cancel</button>}
+          {LIVE.has(selJob.state) && <CancelJob onCancel={() => void api.jobsCancel(selJob.id)} />}
         </header>
         {(usage || selJob.usageStatus === "unavailable") && <p className="ws-job-meta ws-jobview-usage">{usage || "usage unavailable"}</p>}
         {d && (
@@ -132,7 +144,7 @@ export function JobsPanel({ jobs, api, now, labelOf, sel: selProp, onSel, filter
               <span className="ws-job-head">
                 <span className="truncate">{labelOf(j.worker)}</span>
                 <span className={`ws-job-state ${shownState(j)}`}>{shownState(j)}</span>
-                {j.state === "running" && now - (j.lastOutputAt ?? j.startedAt) >= 60000 && <span className="ws-job-meta" title="This worker has printed nothing for a while. Some workers only report when they finish.">quiet {Math.round((now - (j.lastOutputAt ?? j.startedAt)) / 60000)}m</span>}
+                {j.state === "running" && now - (j.lastOutputAt ?? j.startedAt) >= 60000 && <span className="ws-job-meta" title="This worker has printed nothing for a while. Some workers only report when they finish.">no output {Math.round((now - (j.lastOutputAt ?? j.startedAt)) / 60000)}m</span>}
                 {(j.unrestricted || j.worker === "freebuff") && <span className="ws-job-warn" title="Runs without tool restrictions">unrestricted</span>}
                 {j.model && <span className="ws-job-model" title={`Model: ${j.model}`}>{j.model}</span>}
                 {j.model && j.modelActive && j.modelActive !== j.model && <span className="ws-job-warn" title={`Asked for ${j.model}; the Freebuff footer showed ${j.modelActive}`}>ran {j.modelActive}</span>}
@@ -143,7 +155,7 @@ export function JobsPanel({ jobs, api, now, labelOf, sel: selProp, onSel, filter
                 {j.changedFiles ? ` · ${j.changedFiles.length} ${j.changedFiles.length === 1 ? "file" : "files"}` : ""}
               </span>
             </button>
-            {LIVE.has(j.state) && <button type="button" className="ws-job-cancel" onClick={() => void api.jobsCancel(j.id)}>Cancel</button>}
+            {LIVE.has(j.state) && <CancelJob onCancel={() => void api.jobsCancel(j.id)} />}
           </li>
         ))}
       </ul>

@@ -29,7 +29,7 @@ test('add stores a project and list returns it', () => {
   } finally { done(root); }
 });
 
-test('adding the same path twice keeps one entry', () => {
+test('adding the same path twice keeps one entry', { skip: process.platform !== 'win32' && 'Windows paths and tools only' }, () => {
   const { root, dir, file } = setup();
   try {
     const s = createProjectStore(file);
