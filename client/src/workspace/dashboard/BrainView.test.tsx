@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CortexActivityInfo } from "../cortexActivity";
 import type { EngineInfo, Job, WorkerInfo } from "../api";
-import { BrainView, armLabel, taperPath } from "./BrainView";
+import { BrainView, armLabel, jobTentacles, taperPath } from "./BrainView";
 import { buildBrain } from "./model";
 
 const NOW = Date.parse("2026-11-03T12:00:00Z");
@@ -37,6 +37,9 @@ function size(width: number, height: number) {
 }
 
 describe("Brain compact/full rendering", () => {
+  // These check every agent's badge, so they show the offline ones too (3.2.1 hides them by default).
+  beforeEach(() => localStorage.setItem("cortex.brain.hideUnused", "0"));
+  afterEach(() => localStorage.removeItem("cortex.brain.hideUnused"));
   it("renders 56px badges, names, model tooltips and the collapsed legend below scale 1", async () => {
     size(729, 461);
     render(<BrainView model={model} core={{ engine: "Claude", model: "Opus 5.5", status: "READY" }} now={NOW} onStartJob={noop} onTerminal={noop} onOpenJob={noop} />);
@@ -122,16 +125,45 @@ describe("haloShares", () => {
 });
 
 describe("unused agents", () => {
-  it("offers a remembered toggle that hides agents which are off and have no job", async () => {
-    const { BrainView } = await import("./BrainView");
+  // 3.2.1 spec change (Alex, 21 Dec): offline and unconnected agents are hidden by default and come back when they get a job.
+  it("hides agents that are off by default, with a remembered Show all toggle", async () => {
     localStorage.removeItem("cortex.brain.hideUnused");
     const { container } = render(<BrainView model={model} core={{ engine: "Claude", model: "Opus", status: "READY" }} now={NOW} onStartJob={noop} onTerminal={noop} onOpenJob={noop} jobs={[]} />);
-    const before = container.querySelectorAll(".brain-node").length;
-    fireEvent.click(screen.getByRole("button", { name: /^Hide unused/ }));
-    expect(screen.getByRole("button", { name: /^Show unused/ })).toBeInTheDocument();
-    expect(container.querySelectorAll(".brain-node").length).toBeLessThan(before);
-    expect(localStorage.getItem("cortex.brain.hideUnused")).toBe("1");
+    expect(container.querySelector('[data-node-id="local-llm"].brain-node')).toBeNull();
+    const shown = container.querySelectorAll(".brain-node").length;
+    fireEvent.click(screen.getByRole("button", { name: /^Show all/ }));
+    expect(container.querySelectorAll(".brain-node").length).toBeGreaterThan(shown);
+    expect(localStorage.getItem("cortex.brain.hideUnused")).toBe("0");
     localStorage.removeItem("cortex.brain.hideUnused");
+  });
+  it("shows an off agent again while it has a running job", () => {
+    localStorage.removeItem("cortex.brain.hideUnused");
+    const jobs = [{ id: "j1", worker: "local-llm", task: "x", mode: "read", state: "running", startedAt: NOW - 1000, lastLine: "", unrestricted: false }] as Job[];
+    const { container } = render(<BrainView model={model} core={{ engine: "Claude", model: "Opus", status: "READY" }} now={NOW} onStartJob={noop} onTerminal={noop} onOpenJob={noop} jobs={jobs} />);
+    expect(container.querySelector('[data-node-id="local-llm"].brain-node')).not.toBeNull();
+  });
+});
+
+describe("job tentacles", () => {
+  const job = (id: string, state: string, startedAt: number, worker = "codex") => ({ id, worker, task: `task ${id}`, mode: "read", state, startedAt, endedAt: state === "running" ? undefined : startedAt + 1, lastLine: "", unrestricted: false }) as Job;
+  it("keeps running jobs first, then the newest finished ones today, at most five", () => {
+    const jobs = [job("a", "done", NOW - 5000), job("b", "running", NOW - 9000), job("c", "error", NOW - 3000), job("d", "done", NOW - 2000),
+      job("e", "done", NOW - 1000), job("f", "done", NOW - 500), job("old", "done", NOW - 2 * 86_400_000), job("x", "running", NOW, "groq")];
+    const t = jobTentacles(jobs, "codex", NOW);
+    expect(t.shown.map((j) => j.id)).toEqual(["b", "f", "e", "d", "c"]);
+    expect(t.more).toBe(1);
+  });
+  it("draws one tentacle per job off its agent and opens the job on click", () => {
+    size(1366, 768);
+    const onOpenJob = vi.fn();
+    const jobs = Array.from({ length: 7 }, (_, i) => job(`j${i}`, i < 2 ? "running" : "done", NOW - i * 1000));
+    const { container } = render(<BrainView model={model} core={{ engine: "Claude", model: "Opus", status: "READY" }} now={NOW} onStartJob={noop} onTerminal={noop} onOpenJob={onOpenJob} jobs={jobs} />);
+    const t = container.querySelectorAll('.brain-job[data-worker="codex"]');
+    expect(t).toHaveLength(5);
+    expect(container.querySelectorAll(".brain-job.is-running")).toHaveLength(2);
+    expect(container.querySelector('.brain-job-more[data-worker="codex"]')).toHaveTextContent("+2");
+    fireEvent.click(t[0]!);
+    expect(onOpenJob).toHaveBeenCalledWith("j0");
   });
 });
 

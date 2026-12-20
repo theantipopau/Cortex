@@ -33,4 +33,23 @@ describe("Chat header", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start fresh" }));
     expect(onFresh).toHaveBeenCalledTimes(1);
   });
+
+  it("closes the sessions menu on Escape or a click outside it, and offers Find", () => {
+    const onFind = vi.fn();
+    render(<div><ChatHeader {...props} onFind={onFind} /><p>outside</p></div>);
+    fireEvent.click(screen.getByRole("button", { name: /Sessions/ }));
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Sessions/ }));
+    fireEvent.mouseDown(screen.getByText("outside"));
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Find in chat" }));
+    expect(onFind).toHaveBeenCalled();
+  });
+
+  it("measures against 150k when the compaction point is unknown", () => {
+    render(<ChatHeader {...props} compactAt={undefined} tokens={75000} />);
+    expect(screen.getByText("75k of 150k")).toBeInTheDocument();
+  });
 });

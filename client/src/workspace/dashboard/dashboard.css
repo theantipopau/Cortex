@@ -1514,7 +1514,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .chat-decision-opts button:hover:not(:disabled) { background: var(--dash-brand-soft); }
 .chat-decisions-more { color: var(--dash-dim); font-size: 11.5px; }
 .chat-input { position: relative; }
-.chat-picker { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 5; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--dash-line); border-radius: 10px; background: #0f151d; box-shadow: 0 8px 28px rgba(0, 0, 0, .45); max-height: 260px; overflow-y: auto; }
+.chat-picker { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 5; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--dash-line); border-radius: 10px; background: #0f151d; box-shadow: 0 8px 28px rgba(0, 0, 0, .45); max-height: min(360px, 50vh); overflow-y: auto; }
 .chat-picker li { display: flex; gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 6px; cursor: pointer; min-width: 0; }
 .chat-picker li[aria-selected="true"], .chat-picker li:hover { background: var(--dash-brand-soft); }
 .chat-picker strong { color: var(--dash-brand); font: 12.5px var(--dash-mono); flex: none; }
@@ -1591,3 +1591,22 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 @keyframes dash-fade-out { to { opacity: 0; } }
 .dash-overlay.is-closing { pointer-events: none; animation: dash-fade-out var(--dur) var(--ease-out) forwards; }
 .dash-overlay.is-closing > .dash-drawer { animation: dash-slide-out var(--dur) var(--ease-out) forwards; }
+
+/* 3.2.1 job tentacles: one per job off its agent, at most five; tip colour is the job's state. */
+.brain-job { cursor: pointer; transform-box: view-box; }
+.brain-job-body { fill: var(--arm-color); opacity: .55; }
+.brain-job-tip { fill: var(--c-bg, #0c0d10); stroke-width: 1.6; }
+.brain-job.is-running .brain-job-tip { fill: var(--arm-color); stroke: var(--arm-color); filter: drop-shadow(0 0 4px var(--arm-color)); }
+.brain-job.is-ok .brain-job-tip { stroke: #34d399; }
+.brain-job.is-bad .brain-job-tip { stroke: #f87171; }
+.brain-job.is-ok .brain-job-body, .brain-job.is-bad .brain-job-body { opacity: .3; }
+.brain-job-hit { fill: transparent; }
+.brain-job:hover .brain-job-body, .brain-job:focus-visible .brain-job-body { opacity: .9; }
+.brain-job:focus-visible { outline: none; }
+.brain-job:focus-visible .brain-job-tip { stroke: #fff; stroke-width: 2.2; }
+.brain-job.is-running { animation: brain-job-sway 3.2s ease-in-out infinite alternate; }
+@keyframes brain-job-sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.brain-canvas-wrap.is-static .brain-job { animation: none; }
+@media (prefers-reduced-motion: reduce) { .brain-job { animation: none !important; } }
+.brain-jobs.is-dim { opacity: .3; }
+.brain-job-more { font: 600 11px/1 var(--font-ui); fill: var(--arm-color); paint-order: stroke; stroke: var(--c-bg, #0c0d10); stroke-width: 3px; pointer-events: none; }

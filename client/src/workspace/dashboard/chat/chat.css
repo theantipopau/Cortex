@@ -83,3 +83,9 @@ mark.chat-find-hit.is-current { background: var(--dash-warn); color: var(--dash-
 .chat-tools-head strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .chat-tool > button .chat-chip, .chat-tool > button .chat-tool-cmd { flex: 0 1 auto; min-width: 0; }
 .chat-tool > button svg { flex: none; }
+
+.chat-head-actions { display: inline-flex; gap: 6px; }
+.chat-sessions { max-height: min(420px, 60vh); overflow-y: auto; }
+.chat-input .chat-skills-btn { width: auto; height: auto; display: inline-flex; flex: none; padding: 2px 8px; border: 1px solid var(--dash-line); border-radius: 6px; background: transparent; color: var(--dash-dim); font: 11px var(--dash-sans); cursor: pointer; }
+.chat-input .chat-skills-btn:hover:not(:disabled) { color: var(--dash-text); border-color: var(--dash-brand); }
+.chat-input .chat-skills-btn:disabled { opacity: .4; cursor: default; }

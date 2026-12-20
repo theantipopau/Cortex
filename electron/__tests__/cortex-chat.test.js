@@ -137,3 +137,32 @@ test('tool calls keep a trimmed input: Edit 12 lines each plus counts, Write 12 
   assert.match(b.result, /\+20 more lines$/);
   assert.ok(JSON.stringify(msgs).length < 4000, 'the 500-line edit is not carried whole');
 });
+
+// 3.2.1: a long Cortex session passed 64 MB and the chat showed "transcript too large to show".
+test('a transcript bigger than the cap still shows its newest messages', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'home-'));
+  const dir = path.join(home, '.claude', 'projects', projectSlug('E:/Game'));
+  fs.mkdirSync(dir, { recursive: true });
+  const old = Array.from({ length: 50 }, (_, i) => line({ type: 'user', message: { content: `old ${i} ${'x'.repeat(200)}` } }));
+  const text = [line({ type: 'user', entrypoint: 'cli', message: { content: 'start' } }), ...old,
+    line({ type: 'assistant', message: { content: [{ type: 'text', text: 'newest' }] } })].join('\n') + '\n';
+  fs.writeFileSync(path.join(dir, 'big.jsonl'), text);
+  const chat = createCortexChat({ getProjectPath: () => 'E:/Game', home, maxBytes: 2000 });
+  const r = chat.read();
+  assert.strictEqual(r.error, undefined);
+  assert.strictEqual(r.messages.at(-1).text, 'newest');
+  assert.ok(r.messages.length < 20, 'only the tail was read');
+  const s = chat.readSession; // earlier sessions take the same path
+  assert.strictEqual(typeof s, 'function');
+});
+
+test('the chat prefers the CLI session named Cortex over a newer plain claude run in the folder', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'home-'));
+  const dir = path.join(home, '.claude', 'projects', projectSlug('E:/Game'));
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'cortex.jsonl'), [line({ type: 'agent-name', agentName: 'Cortex' }), line({ type: 'user', entrypoint: 'cli', message: { content: 'from cortex' } })].join('\n'));
+  fs.writeFileSync(path.join(dir, 'mine.jsonl'), line({ type: 'user', entrypoint: 'cli', message: { content: 'my own claude' } }));
+  const t = Date.now() / 1000; fs.utimesSync(path.join(dir, 'mine.jsonl'), t + 5, t + 5);
+  const r = createCortexChat({ getProjectPath: () => 'E:/Game', home }).read();
+  assert.strictEqual(r.file, 'cortex.jsonl');
+});

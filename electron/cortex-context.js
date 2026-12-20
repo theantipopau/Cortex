@@ -25,10 +25,14 @@ async function cortexSessionFile(projectRoot, home) {
   }));
   const newest = files.filter(Boolean).sort((a, b) => b.at - a.at).slice(0, NEWEST_FILES);
   for (const f of newest) {
-    if ((await readRange(f.file, 0, HEAD_BYTES)).includes('"agentName":"Cortex"')) return f;
+    if (isCortexHead(await readRange(f.file, 0, HEAD_BYTES))) return f;
   }
   return null;
 }
+
+// The Cortex pane is the interactive CLI started with the name Cortex. A Claude Desktop (or worker) session
+// in the same folder can carry the same title, so its entrypoint rules it out (3.2.1).
+const isCortexHead = (head) => head.includes('"agentName":"Cortex"') && !/"entrypoint":"(?!cli")[a-z-]+"/.test(head);
 
 const usageTotal = (line) => {
   const u = JSON.parse(line).message.usage;
@@ -118,7 +122,7 @@ function createCortexMeter({ home = os.homedir() } = {}) {
       const f = path.join(dir, n);
       try { const s = await fs.stat(f); return { f, at: s.mtimeMs }; } catch { return null; }
     }))).filter(Boolean).sort((a, b) => b.at - a.at).slice(0, NEWEST_FILES);
-    for (const x of files) if ((await readRange(x.f, 0, HEAD_BYTES)).includes('"agentName":"Cortex"')) return x.f;
+    for (const x of files) if (isCortexHead(await readRange(x.f, 0, HEAD_BYTES))) return x.f;
     return null;
   }
   async function read(projectRoot) {

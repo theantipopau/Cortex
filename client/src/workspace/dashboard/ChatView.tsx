@@ -205,7 +205,7 @@ export function slashPicks(draft: string, skills: { name: string; description?: 
   // Names (or the part after plugin:) that start with the text come first; then any that contain it.
   const rank = (n: string) => (n.startsWith(q) || n.split(":").pop()!.startsWith(q) ? 0 : n.includes(q) ? 1 : 2);
   return all.map((p) => ({ p, r: rank(p.name.slice(1).toLowerCase()) })).filter((x) => x.r < 2)
-    .sort((a, b) => a.r - b.r).map((x) => x.p).slice(0, 8);
+    .sort((a, b) => a.r - b.r).map((x) => x.p).slice(0, q ? 20 : undefined);
 }
 
 /** A sent message until the transcript has it (3.1.6 chat v2): queued in the engine, then typed into the CLI. */
@@ -409,7 +409,7 @@ export function ChatView({ api, active, userName, busy = false, engine, paneId, 
       {claude && api.chatSessions && (
         <ChatHeader tokens={tokens} compactAt={compactAt} sessions={sessions} viewing={viewing} onOpenMenu={loadSessions}
           onPick={(f) => { const s = sessions.find((x) => x.file === f); if (s) { stick.current = true; setViewing(s); } }}
-          onFresh={() => { setViewing(null); return api.chatFresh?.(); }} onBackToLive={() => { stick.current = true; setViewing(null); }} />
+          onFresh={() => { setViewing(null); return api.chatFresh?.(); }} onBackToLive={() => { stick.current = true; setViewing(null); }} onFind={() => { setFindOpen(true); setFindAt(0); }} />
       )}
       {findOpen && <FindBar query={findText} count={findCount} index={findCount ? ((findAt % findCount) + findCount) % findCount : 0}
         onQuery={(q) => { setFindText(q); setFindAt(0); }} onStep={(by) => setFindAt((a) => a + by)} onClose={closeFind} />}
@@ -470,7 +470,7 @@ export function ChatView({ api, active, userName, busy = false, engine, paneId, 
         {picks.length > 0 && (
           <ul className="chat-picker" role="listbox" aria-label="Commands and skills">
             {picks.map((p, i) => (
-              <li key={p.name} role="option" aria-selected={i === Math.min(pick, picks.length - 1)} onMouseDown={(e) => { e.preventDefault(); choose(p); }}>
+              <li key={p.name} role="option" aria-selected={i === Math.min(pick, picks.length - 1)} ref={i === Math.min(pick, picks.length - 1) ? (el) => el?.scrollIntoView?.({ block: "nearest" }) : undefined} onMouseDown={(e) => { e.preventDefault(); choose(p); }}>
                 <strong>{p.name}</strong><span>{p.hint}</span>
               </li>
             ))}
@@ -490,6 +490,8 @@ export function ChatView({ api, active, userName, busy = false, engine, paneId, 
           onChange={(e) => { setDraft(e.target.value); setCaret(e.target.selectionStart ?? e.target.value.length); setPick(0); setPickClosed(false); histAt.current = -1; }}
           onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)} onKeyDown={onKey} onPaste={onPaste} />
         <div className="chat-input-bar">
+          <button type="button" className="chat-skills-btn" disabled={!skills.length} title={skills.length ? `Browse ${skills.length} skills (or type /)` : "No skills found"}
+            onClick={() => { setDraft("/"); setCaret(1); setPick(0); setPickClosed(false); input.current?.focus(); }}>Skills</button>
           <span className="chat-hint">Enter send · Shift+Enter new line · ↑ last · paste a picture</span>
           {busy && paneId && <button type="button" className="chat-stop" onClick={stop} aria-label="Stop Cortex" title="Interrupt Cortex (Esc in the CLI)"><Square size={12} /></button>}
           <button type="submit" className="chat-send" disabled={!draft.trim() || sending} aria-label="Send"><ArrowUp size={16} /></button>

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ChatView, groupRows, slashPicks } from "./ChatView";
 import type { ChatMessage, OverlayApi } from "../api";
 
@@ -85,6 +85,21 @@ describe("Cortex chat cards and input", () => {
   it("puts skills whose name (or plugin part) starts with the text before ones that only contain it", () => {
     const skills = [{ name: "markdown-pdf" }, { name: "anthropic-skills:pdf" }, { name: "pdf-tools" }];
     expect(slashPicks("/pdf", skills).map((p) => p.name)).toEqual(["/anthropic-skills:pdf", "/pdf-tools", "/markdown-pdf"]);
+  });
+
+  // 3.2.1: the skill list was hard to find; a bare "/" (or the Skills button) lists every skill to scroll through.
+  it("lists every skill for a bare slash and up to 20 matches while typing", () => {
+    const skills = Array.from({ length: 40 }, (_, i) => ({ name: `s${i}` }));
+    expect(slashPicks("/", skills)).toHaveLength(44);
+    expect(slashPicks("/s", skills)).toHaveLength(20);
+  });
+
+  it("the Skills button opens the full list", async () => {
+    const api = { chatSkills: async () => [{ name: "pdf", description: "Make PDFs" }] } as unknown as OverlayApi;
+    render(<ChatView api={api} active busy={false} engine="claude" paneId="p" userName="" onTerminal={() => {}} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Skills" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Skills" }));
+    expect(await screen.findByRole("option", { name: /\/pdf/ })).toBeInTheDocument();
   });
 });
 

@@ -17,6 +17,8 @@ test('reads the Cortex session, not a newer worker session', async () => {
   const worker = path.join(dir, 'b.jsonl');
   fs.writeFileSync(worker, `${usage(7)}\n`);
   fs.utimesSync(cortex, new Date(1000), new Date(1000));
+  // 3.2.1: a Claude Desktop session titled "Cortex" in the same folder is not the Cortex pane.
+  fs.writeFileSync(path.join(dir, 'desk.jsonl'), `{"type":"agent-name","agentName":"Cortex"}\n{"type":"user","entrypoint":"claude-desktop"}\n${usage(9)}\n`);
   assert.strictEqual(await readCortexContext('E:/Game', { home }), 240003);
   assert.strictEqual(await readCortexContext('F:/None', { home }), null);
   fs.rmSync(home, { recursive: true, force: true });

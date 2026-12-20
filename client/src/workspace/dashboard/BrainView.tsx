@@ -36,6 +36,59 @@ export function armLabel(jobs: Job[], now: number): string {
   return `${jobs.length} jobs · ${cutOnWord(newest.task || "job", 24)}`;
 }
 
+/** 3.2.1: an agent's job tentacles: running jobs first, then today's newest finished ones, at most five. */
+export function jobTentacles(jobs: Job[], worker: string, now: number, max = 5): { shown: Job[]; more: number } {
+  const day = new Date(now); day.setHours(0, 0, 0, 0);
+  const mine = jobs.filter((j) => j.worker === worker && (j.state === "running" || j.state === "queued" || (j.endedAt ?? j.startedAt) >= day.getTime()));
+  const live = mine.filter((j) => j.state === "running" || j.state === "queued").sort((a, b) => b.startedAt - a.startedAt);
+  const done = mine.filter((j) => !live.includes(j)).sort((a, b) => (b.endedAt ?? b.startedAt) - (a.endedAt ?? a.startedAt));
+  const all = [...live, ...done];
+  return { shown: all.slice(0, max), more: Math.max(0, all.length - max) };
+}
+
+const JOB_TIP: Record<string, string> = { running: "running", queued: "queued", done: "done", no_changes: "no changes", no_output: "no output", error: "failed", timeout: "timed out", cancelled: "cancelled" };
+/** Short tentacles fanning out from an agent, away from the core: one per job, tip coloured by its state. */
+function JobTentacles({ worker, accent, jobs, more, placement, center, now, dim, onOpen }: {
+  worker: string; accent: string; jobs: Job[]; more: number; placement: NodePlacement; center: Point; now: number; dim: boolean; onOpen?: (id: string) => void;
+}) {
+  if (!jobs.length) return null;
+  const s = placement.scale;
+  let base = Math.atan2(placement.y - center.y, placement.x - center.x);
+  // The name sits under the badge: a fan pointing down swings up and to the side instead.
+  if (Math.sin(base) > 0.55) base += Math.cos(base) >= 0 ? -1.1 : 1.1;
+  const step = 0.44; const len = 50 * s; const r0 = 30 * s;
+  const tips: Point[] = [];
+  const arms = jobs.map((j, i) => {
+    const a = base + (i - (jobs.length - 1) / 2) * step;
+    const dir = { x: Math.cos(a), y: Math.sin(a) }; const nrm = { x: -dir.y, y: dir.x };
+    const start = { x: placement.x + dir.x * r0, y: placement.y + dir.y * r0 };
+    const end = { x: start.x + dir.x * len, y: start.y + dir.y * len };
+    const curl = (i % 2 ? 1 : -1) * 11 * s;
+    const control = { x: (start.x + end.x) / 2 + nrm.x * curl, y: (start.y + end.y) / 2 + nrm.y * curl };
+    tips.push(end);
+    const state = j.state === "running" || j.state === "queued" ? "running" : j.state === "done" || j.state === "no_changes" ? "ok" : "bad";
+    const age = agoShort(now - (j.endedAt ?? j.startedAt));
+    return (
+      <g key={j.id} className={`brain-job is-${state}${state === "running" ? " is-running" : ""}`} data-worker={worker}
+        style={{ transformOrigin: `${start.x}px ${start.y}px`, animationDelay: `${-i * 0.7}s` } as CSSProperties}
+        {...(onOpen ? { role: "button", tabIndex: 0, "aria-label": `Open job: ${cutOnWord(j.task || "job", 60)}`, onClick: () => onOpen(j.id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(j.id); } } } : {})}>
+        <title>{`${cutOnWord(j.task || "job", 80)}\n${JOB_TIP[j.state] ?? j.state} · ${age}`}</title>
+        <path className="brain-job-body" d={taperPath(start, control, end, 4.2 * s, 1 * s, 10)} />
+        <circle className="brain-job-tip" cx={end.x} cy={end.y} r={4 * s} />
+        <circle className="brain-job-hit" cx={end.x} cy={end.y} r={10 * s} />
+      </g>
+    );
+  });
+  const last = tips[tips.length - 1]!;
+  const out = { x: last.x + Math.cos(base) * 6 * s, y: last.y + Math.sin(base) * 6 * s };
+  return (
+    <g className={`brain-jobs${dim ? " is-dim" : ""}`} style={{ "--arm-color": accent } as CSSProperties}>
+      {arms}
+      {more > 0 && <text className="brain-job-more" data-worker={worker} x={out.x + 8 * s} y={out.y} dominantBaseline="central">{`+${more}`}</text>}
+    </g>
+  );
+}
+
 /** The `selected` value that opens Cortex's own panel. */
 const CORE_PANEL = "@core";
 const timeLabel = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -284,10 +337,11 @@ export function BrainView({ model: fullModel, core, now, reducedMotion = false, 
   const [focus, setFocus] = useState("all");
   const [selected, setSelected] = useState<string | null>(null);
   const [legendOpen, setLegendOpen] = useState(false);
-  // Agents that cannot take work and have no job on record step aside, so the busy ones get the room.
-  const [showUnused, setShowUnusedState] = useState(() => { try { return localStorage.getItem("cortex.brain.hideUnused") !== "1"; } catch { return true; } });
+  // 3.2.1: agents that are off, not connected or out of quota step aside by default and come back with a job.
+  const [showUnused, setShowUnusedState] = useState(() => { try { return localStorage.getItem("cortex.brain.hideUnused") === "0"; } catch { return false; } });
   const setShowUnused = (fn: (v: boolean) => boolean) => setShowUnusedState((v) => { const next = fn(v); try { localStorage.setItem("cortex.brain.hideUnused", next ? "0" : "1"); } catch { /* storage unavailable */ } return next; });
-  const unused = useMemo(() => fullModel.nodes.filter((n) => n.kind !== "engine" && !n.active && (n.status === "off" || n.status === "exhausted") && !jobs.some((j) => j.worker === n.id)), [fullModel.nodes, jobs]);
+  const unused = useMemo(() => fullModel.nodes.filter((n) => n.kind !== "engine" && !n.active && (n.status === "off" || n.status === "exhausted" || n.state === "off" || n.authFailed)
+    && !jobs.some((j) => j.worker === n.id && (j.state === "running" || j.state === "queued"))), [fullModel.nodes, jobs]);
   const model = useMemo(() => (showUnused || !unused.length ? fullModel : { ...fullModel, nodes: fullModel.nodes.filter((n) => !unused.includes(n)) }), [fullModel, unused, showUnused]);
   const [reduced, setReduced] = useState(reducedMotion);
   const [visible, setVisible] = useState(() => (typeof document === "undefined" ? true : !document.hidden));
@@ -388,7 +442,7 @@ export function BrainView({ model: fullModel, core, now, reducedMotion = false, 
           )}
           {unused.length > 0 && (
             <button type="button" className="brain-legend-btn" aria-pressed={showUnused} onClick={() => setShowUnused((v) => !v)} title={unused.map((n) => `${n.label}: ${n.reason || n.statusLabel}`).join(" · ")}>
-              {showUnused ? "Hide" : "Show"} unused ({unused.length})
+              {showUnused ? `Hide offline (${unused.length})` : `Show all (+${unused.length})`}
             </button>
           )}
           <label>Layout <span className="dash-select-wrap"><select aria-label="Brain layout" value={effectiveMode} onChange={(e) => setMode(e.target.value === "role" ? "role" : "orbit")}><option value="orbit">Orbit</option><option value="role">By role</option></select><ChevronDown size={12} /></span></label>
@@ -406,7 +460,7 @@ export function BrainView({ model: fullModel, core, now, reducedMotion = false, 
       )}
       <div ref={canvasRef} className={`brain-canvas-wrap${reduced || !visible ? " is-static" : ""}${effectiveMode === "role" ? " is-role" : ""}`}>
         <svg ref={svgRef} className={`brain-svg${view.k !== 1 || view.x || view.y ? " is-zoomed" : ""}`} viewBox={`0 0 ${layout.width} ${layout.height}`}
-          onPointerDown={(e) => { if (readOnly || (e.target as Element).closest(".brain-node, .brain-core, a, button, .brain-hover")) return; drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; (e.currentTarget as Element).setPointerCapture?.(e.pointerId); }}
+          onPointerDown={(e) => { if (readOnly || (e.target as Element).closest(".brain-node, .brain-core, .brain-job, a, button, .brain-hover")) return; drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; (e.currentTarget as Element).setPointerCapture?.(e.pointerId); }}
           onPointerMove={(e) => { const d = drag.current; if (!d) return; const sc = toSvg(0, 0).s; setView((v) => ({ ...v, x: d.vx + (e.clientX - d.x) * sc, y: d.vy + (e.clientY - d.y) * sc })); }}
           onPointerUp={() => { drag.current = null; }} onDoubleClick={(e) => { if (!readOnly && !(e.target as Element).closest(".brain-node, .brain-core")) setView({ k: 1, x: 0, y: 0 }); }} data-layout={`${layout.width}x${layout.height}`} data-rings={`${layout.engineRx},${layout.engineRy},${layout.workerRx},${layout.workerRy}`} role="img" aria-label="Cortex routing map">
           <defs>
@@ -434,6 +488,12 @@ export function BrainView({ model: fullModel, core, now, reducedMotion = false, 
             // Availability already has the dashed/gray treatment; only focus mode
             // should fade an arm. Applying both made exhausted arms disappear.
             return <Arm key={n.id} node={n} link={model.links.find((l) => l.worker === n.id)} live={jobs.filter((j) => j.worker === n.id && j.state === "running")} taken={labelsTaken} placement={p} center={layout.center} coreRadius={layout.coreRadius} index={p.index} now={now} dim={isDim(n.id)} obstacles={obstacles} compact={compact} />;
+          })}
+          {nodes.map((n) => {
+            const p = layout.nodes[n.id];
+            if (!p) return null;
+            const t = jobTentacles(jobs, n.id, now);
+            return <JobTentacles key={n.id} worker={n.id} accent={n.provider.accent} jobs={t.shown} more={t.more} placement={p} center={layout.center} now={now} dim={isDim(n.id)} onOpen={readOnly ? undefined : onOpenJob} />;
           })}
           <CoreCaption model={core.model} status={core.status} radius={layout.coreRadius} center={layout.center} scale={layout.scale} subagents={subagents.filter((a) => !a.finished).length} />
           {nodes.map((n) => {

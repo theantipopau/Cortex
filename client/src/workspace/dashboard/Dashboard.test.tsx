@@ -148,7 +148,11 @@ describe("dashboard shell", () => {
     ];
     const { container } = render(<Dashboard {...base} workers={workers as never} />);
     expect(container.querySelector('[data-node-id="zai"]')).not.toBeNull();
+    // 3.2.1: a switched-off agent is hidden until Show all (or a job) brings it back.
+    expect(container.querySelector('[data-node-id="alibaba"]')).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Show all/ }));
     expect(container.querySelector('[data-node-id="alibaba"]')).not.toBeNull();
+    localStorage.removeItem("cortex.brain.hideUnused");
   });
 
   it("shows the actual active engine label, not a fixed mock name", () => {
