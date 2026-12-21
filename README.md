@@ -20,6 +20,15 @@
 
 <sub>Screenshots show sample data.</sub>
 
+## New in 3.2.2
+
+- **Real model names:** Cortex shows the model it is really using, and warns when Claude Code is too old for the newest ones.
+- **Better chat:** long sessions open, drafts survive switching tabs, and skills are one click away.
+- **Clearer Brain view:** agents you don't use are hidden, running jobs branch off their agent, and idle agents show their last job.
+- **Calmer dashboard:** a shorter top row, slimmer scrollbars, and menus that close with Escape.
+
+Every version: [CHANGELOG.md](CHANGELOG.md).
+
 ## Get started
 
 1. Install Claude Code and sign in with your Claude account:
@@ -32,7 +41,12 @@
    claude auth login
    ```
 
-   If you already use Claude Code on this PC, skip this step. Cortex uses the same sign-in.
+   If you already use Claude Code on this PC, skip this step. Cortex uses the same sign-in. Keep Claude Code up to date: the newest Claude models need version 2.1.354 or later, and Cortex tells you when yours is too old.
+
+   ```powershell
+   winget upgrade Anthropic.ClaudeCode
+   ```
+
 2. Download `CortexOverlay-Setup-<version>.exe` from [the latest release](https://github.com/theantipopau/Cortex/releases/latest) and run it. The installer is not code-signed, so Windows may say **Windows protected your PC**. Choose **More info**, then **Run anyway**.
 3. Enter your name and pick a project folder. Cortex checks which AI tools are ready and shows what to do about the rest.
 4. Tell Cortex what you want done.
@@ -63,7 +77,8 @@ Cortex asks before switching to Fable unless your plan is known to include it, a
 ## What it does
 
 - **Delegates work.** Cortex splits a goal into jobs and picks a worker for each one by difficulty, cost and what is left of each allowance.
-- **Shows everything live.** See each worker, its job and how much of each plan is used.
+- **Shows everything live.** The Brain view shows each worker, its jobs and how much of each plan is used.
+- **Shares skills.** Cortex reads the skills that Claude, Codex and Copilot already have on this PC, and can hand any of them to any worker. Type `/` in the chat to pick one.
 - **Asks you when it matters.** Decisions and reviews collect in **Your input**, and can go to your phone with buttons to answer.
 - **Keeps going at a limit.** Cortex can move to another engine when Claude runs out, and come back after the reset.
 - **Runs on its own.** Autopilot works towards a goal for a set time.
