@@ -3,6 +3,7 @@ import { pickClaude, pickFreebuff } from "../../overlay/panels/UsageBar";
 import { usageExpired, usageLevel, type UsageLevel } from "../../overlay/usage-level";
 import type { ApiWorkerCatalogEntry, CliStatus, CortexEngine, DelegateAttempt, EngineInfo, Job, WorkerConnector, WorkerInfo } from "../api";
 import type { CortexActivityInfo } from "../cortexActivity";
+import { modelName } from "./worker-model";
 import { workerAvailability } from "../../../../shared/worker-state.mjs";
 
 export type NodeStatus = "idle" | "busy" | "cooldown" | "exhausted" | "off";
@@ -10,14 +11,19 @@ export type NodeKind = "engine" | "worker" | "helper";
 
 /** Current Cortex fallback order. Display-only; Fable is drawn only while it runs Cortex, because nothing falls back to it. Routing remains in electron/workers.js. */
 export const ENGINE_ORDER: CortexEngine[] = ["claude", "claude-sonnet", "codex", "copilot", "freebuff"];
+/** Claude tiers are aliases the CLI resolves; engineModel() has the exact model once the session reports it. */
 export const ENGINE_MODEL: Record<CortexEngine, string> = {
-  "claude-fable": "Fable 5.2",
-  claude: "Opus 5.5",
-  "claude-sonnet": "Sonnet 5.5",
+  "claude-fable": "Fable",
+  claude: "Opus",
+  "claude-sonnet": "Sonnet",
   codex: "GPT-5.6 Terra",
   copilot: "Sonnet 5.5 via Copilot",
   freebuff: "DeepSeek V4.1 Flash",
 };
+
+/** The model an engine runs: for the active Claude engine, the one its session reports. */
+export const engineModel = (id: CortexEngine, eng?: Pick<EngineInfo, "engine" | "sessionModel"> | null): string =>
+  (eng?.engine === id && eng.sessionModel ? modelName(eng.sessionModel) : ENGINE_MODEL[id]);
 
 export interface ProviderMeta {
   label: string;
@@ -486,8 +492,7 @@ export function buildBrain({
     const state = workerAvailability({ id, enabled, connected, coolingUntil: cooldownUntil, quota: q, activeEngine: eng.engine, running, coreBusy, now, authFailed, probeReason, authReason: w?.authFailed ? w.reason : "" });
     const status = state.status;
     const meta = providerMeta(id, catalog);
-    const engineModel = ENGINE_MODEL[id as CortexEngine];
-    const model = engineModel || w?.model || "—";
+    const model = engineModel(id as CortexEngine, eng) || w?.model || "—";
     return {
       id, label: shortNodeLabel(id, kind === "engine" ? meta.label : w?.label || meta.label),
       provider: meta, kind, engine, active: state.isCortex, enabled,
@@ -654,7 +659,7 @@ export function cortexSummary({ eng, cortex, jobs, plan, snaps }: {
 }): CortexSummary {
   const haRaw = (snaps["home-assistant"]?.data as { status?: unknown } | undefined)?.status;
   return {
-    engine: eng.engine, model: ENGINE_MODEL[eng.engine], state: cortex.label,
+    engine: eng.engine, model: engineModel(eng.engine, eng), state: cortex.label,
     active: jobs.filter((j) => j.state === "running" || j.state === "queued").length,
     plan,
     ha: typeof haRaw === "string" ? haRaw : "not-configured",

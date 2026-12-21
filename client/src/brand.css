@@ -38,3 +38,9 @@
   --tint-crit: rgba(251, 113, 133, .08);
   --tint-brand: rgba(167, 139, 250, .07);
 }
+
+/* One slim scrollbar everywhere: no arrows, no light track. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 99px; background: #4a5060 content-box; }
+::-webkit-scrollbar-thumb:hover { background: #6b7386 content-box; border-width: 2px; }

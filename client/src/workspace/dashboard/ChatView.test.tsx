@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { ChatView, groupRows, slashPicks } from "./ChatView";
+import { ChatView, groupRows, mergeMessages, slashPicks } from "./ChatView";
 import type { ChatMessage, OverlayApi } from "../api";
 
 const tool = (name: string): ChatMessage => ({ role: "tool", name, label: "x", result: null, error: false, at: null });
@@ -176,5 +176,37 @@ describe("Cortex chat delivery states", () => {
       await act(async () => { vi.advanceTimersByTime(5 * 60_000); });
       expect(screen.queryByText("Not delivered yet")).toBeNull();
     } finally { vi.useRealTimers(); }
+  });
+});
+
+// 3.2.2: the chat sends its last rev and gets back only what changed.
+describe("ChatView reads", () => {
+  const apiOf = (chatRead: (o?: { limit: number; since?: string | null }) => Promise<unknown>) => ({ chatRead: vi.fn(chatRead), chatSend: vi.fn(async () => ({ sent: true })), clipboardWrite: vi.fn() }) as unknown as Parameters<typeof ChatView>[0]["api"] & { chatRead: ReturnType<typeof vi.fn> };
+
+  it("merges a patch by id: a changed message is replaced, a new one goes last", () => {
+    const a: ChatMessage = { id: 1, role: "user", text: "hi", at: 1 };
+    const tool: ChatMessage = { id: 2, role: "tool", name: "Read", label: "a", result: null, error: false, at: 2 };
+    const old = [a, tool];
+    expect(mergeMessages(old, [])).toBe(old);
+    const next = mergeMessages(old, [{ ...tool, result: "ok" } as ChatMessage, { id: 3, role: "cortex", text: "done", at: 3 }]);
+    expect(next.map((m) => m.id)).toEqual([1, 2, 3]);
+    expect(next[0]).toBe(a);
+    expect((next[1] as { result: string }).result).toBe("ok");
+  });
+
+  it("loads earlier messages with a higher limit", async () => {
+    const api = apiOf(async (o) => (o!.limit > 200
+      ? { file: "s", rev: "e:1", patch: false, more: false, messages: [{ id: 1, role: "user", text: "the oldest", at: 1 }, { id: 2, role: "cortex", text: "newest", at: 2 }] }
+      : { file: "s", rev: "e:1", patch: !!o!.since, more: true, messages: o!.since ? [] : [{ id: 2, role: "cortex", text: "newest", at: 2 }] }));
+    render(<ChatView api={api} active userName="" engine="claude" onTerminal={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Load earlier messages" }));
+    expect(await screen.findByText("the oldest")).toBeInTheDocument();
+    expect(api.chatRead).toHaveBeenLastCalledWith({ limit: 400, since: null });
+    expect(screen.queryByRole("button", { name: "Load earlier messages" })).not.toBeInTheDocument();
+  });
+
+  it("groups a bare slash by recent, project, personal and plugin", () => {
+    const skills = [{ name: "tool:go", source: "tool" }, { name: "mine", source: "Personal" }, { name: "local", source: "Project" }, { name: "used", source: "tool" }];
+    expect(slashPicks("/", skills, ["used", "gone"]).slice(4).map((p) => [p.group, p.name])).toEqual([["Recent", "/used"], ["Project", "/local"], ["Personal", "/mine"], ["tool", "/tool:go"]]);
   });
 });

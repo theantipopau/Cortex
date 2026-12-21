@@ -166,3 +166,43 @@ test('the chat prefers the CLI session named Cortex over a newer plain claude ru
   const r = createCortexChat({ getProjectPath: () => 'E:/Game', home }).read();
   assert.strictEqual(r.file, 'cortex.jsonl');
 });
+
+// 3.2.2: tool calls had pushed every message out of the 200-message window.
+test('tool calls do not push the conversation out, and a higher limit loads earlier messages', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'home-'));
+  const dir = path.join(home, '.claude', 'projects', projectSlug('E:/Game'));
+  fs.mkdirSync(dir, { recursive: true });
+  const rows = [line({ type: 'user', entrypoint: 'cli', message: { content: 'first question' } })];
+  for (let i = 0; i < 900; i++) rows.push(line({ type: 'assistant', message: { content: [{ type: 'tool_use', id: `t${i}`, name: 'Read', input: { file_path: `f${i}` } }] } }));
+  for (let i = 0; i < 250; i++) rows.push(line({ type: 'assistant', message: { content: [{ type: 'text', text: `say ${i}` }] } }));
+  fs.writeFileSync(path.join(dir, 's.jsonl'), `${rows.join('\n')}\n`);
+  const chat = createCortexChat({ getProjectPath: () => 'E:/Game', home });
+  const a = chat.read({ limit: 200 });
+  assert.strictEqual(a.messages.filter((m) => m.role !== 'tool').length, 200);
+  assert.strictEqual(a.more, true);
+  const b = chat.read({ limit: 400 });
+  assert.strictEqual(b.messages[0].text, 'first question', 'the first message is shown although 900 tools follow it');
+  assert.ok(b.messages.filter((m) => m.role === 'tool').length <= 600);
+  assert.strictEqual(b.more, false);
+});
+
+test('a read with the last rev returns only new and changed messages', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'home-'));
+  const dir = path.join(home, '.claude', 'projects', projectSlug('E:/Game'));
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 's.jsonl');
+  fs.writeFileSync(file, `${[line({ type: 'user', entrypoint: 'cli', message: { content: 'hello' } }),
+    line({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Read', input: { file_path: 'a.rs' } }] } })].join('\n')}\n`);
+  const chat = createCortexChat({ getProjectPath: () => 'E:/Game', home });
+  const first = chat.read({ limit: 200 });
+  assert.strictEqual(first.patch, false);
+  assert.strictEqual(first.messages.length, 2);
+  const idle = chat.read({ limit: 200, since: first.rev });
+  assert.deepStrictEqual([idle.patch, idle.messages.length, idle.rev], [true, 0, first.rev]);
+  fs.appendFileSync(file, `${line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'fn main' }] } })}\n${line({ type: 'assistant', message: { content: [{ type: 'text', text: 'done' }] } })}\n`);
+  const next = chat.read({ limit: 200, since: first.rev });
+  assert.strictEqual(next.patch, true);
+  assert.deepStrictEqual(next.messages.map((m) => [m.id, m.role]), [[first.messages[1].id, 'tool'], [next.messages[1].id, 'cortex']]);
+  assert.strictEqual(next.messages[0].result, 'fn main');
+  assert.strictEqual(chat.read({ limit: 200, since: 'other:9' }).patch, false, 'an unknown rev gets everything');
+});

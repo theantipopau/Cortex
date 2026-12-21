@@ -1,4 +1,4 @@
-import type { AllowedCommandsInfo, AttentionSnapshot, ExitNotice, Job, TaskView, WorkerConnector, WorkerInfo } from "../api";
+import type { AllowedCommandsInfo, AttentionSnapshot, CliStatus, ExitNotice, Job, TaskView, WorkerConnector, WorkerInfo } from "../api";
 import type { Snapshot } from "../../overlay/types";
 import { ageLabel, getProviderCatalog, type BrainNode, type Gauge } from "./model";
 
@@ -70,7 +70,7 @@ export function localAttentionSnapshot(items: AttentionItem[]): AttentionSnapsho
 
 /** One current condition list for the desktop and (read-only) the wall. */
 export function attentionItems({
-  gauges: readings, nodes, jobs, snaps, allowed = null, workers = [], exitNotice = null, tasks = null, now = Date.now(),
+  gauges: readings, nodes, jobs, snaps, allowed = null, workers = [], exitNotice = null, tasks = null, cli = [], now = Date.now(),
 }: {
   gauges: Gauge[];
   nodes: BrainNode[];
@@ -80,6 +80,7 @@ export function attentionItems({
   workers?: WorkerInfo[];
   exitNotice?: ExitNotice | null;
   cliUpdate?: string | null;
+  cli?: CliStatus[];
   tasks?: TaskView[] | null;
   now?: number;
 }): AttentionItem[] {
@@ -138,6 +139,17 @@ export function attentionItems({
       sourceId: source, detectedAt: snap.at, action: { label: "View usage", target: "usage" },
       fixHint: "Re-run the probe or sign in to the provider.",
       fingerprint: `probe|${snap.at}|${reason}`,
+    });
+  }
+
+  for (const c of cli) {
+    if (!c.modelNote) continue;
+    push({
+      id: `update:models:${c.id}`, kind: "update", severity: "degraded", category: "Update",
+      title: "Claude Code is too old for the newest models", detail: c.modelNote,
+      sourceId: c.id, detectedAt: now, action: { label: "Open workers", target: "worker" },
+      fixHint: "Update Claude Code, then restart Cortex. WinGet can lag behind npm and the native installer.",
+      fingerprint: `models|${c.installed}`,
     });
   }
 
@@ -245,6 +257,7 @@ export function attentionItems({
   // item instead of a job result card plus the same condition again.
   const taskByJob = new Map<string, TaskView>();
   for (const task of tasks || []) for (const jobId of task.linkedJobIds) taskByJob.set(jobId, task);
+  const named = (id: string) => workers.find((w) => w.id === id)?.label ?? nodes.find((n) => n.id === id)?.label ?? id;
   const recovered = (j: Job) => jobs.some((o) => o.worker === j.worker && o.state === "done" && (o.endedAt ?? 0) > (j.endedAt ?? j.startedAt));
   for (const j of jobs) {
     const at = j.endedAt ?? j.startedAt;
@@ -253,7 +266,7 @@ export function attentionItems({
     if (j.state === "no_output" && !recovered(j)) {
       push({
         id: `no_output:${j.id}`, kind: "no_output", severity: "action", category: "Job",
-        title: `${j.worker} returned no output`, detail: j.summary || j.lastLine || "The turn finished without assistant text or a tool call.",
+        title: `${named(j.worker)} returned no output`, detail: j.summary || j.lastLine || "The turn finished without assistant text or a tool call.",
         sourceId: j.id, detectedAt: at, action: { label: "Open job", target: "job", jobId: j.id },
         fixHint: "Open the diagnostics, then retry or route to another worker.",
         fingerprint: `no_output|${j.id}`,
@@ -262,7 +275,7 @@ export function attentionItems({
     if (j.state === "no_changes") {
       push({
         id: `no_changes:${j.id}`, kind: "no_changes", severity: "info", category: "Job",
-        title: `${j.worker} changed nothing`, detail: j.summary || j.lastLine || "The worker finished without changing files.",
+        title: `${named(j.worker)} changed nothing`, detail: j.summary || j.lastLine || "The worker finished without changing files.",
         sourceId: j.id, detectedAt: at, action: { label: "Open job", target: "job", jobId: j.id },
         fixHint: "Check the output, then retry with a narrower task.",
         fingerprint: `no_changes|${j.id}`,
@@ -271,7 +284,7 @@ export function attentionItems({
     if (j.state === "done" && j.result && !Number.isFinite(j.resultReadAt)) {
       push({
         id: `review:${j.id}`, kind: "review", severity: "action", category: "Job",
-        title: `${j.worker} result is waiting`, detail: j.summary || j.result.replace(/\s+/g, " ").slice(0, 180),
+        title: `${named(j.worker)} result is waiting`, detail: j.summary || j.result.replace(/\s+/g, " ").slice(0, 180),
         sourceId: j.id, detectedAt: at, action: { label: "Open result", target: "job", jobId: j.id },
         fixHint: "Open the result, review the changes, then accept or retry.",
         fingerprint: `review|${j.resultReadAt ?? "unread"}`,
@@ -282,7 +295,7 @@ export function attentionItems({
       push({
         id: `policy:${j.id}`, kind: "policy", severity: "critical", category: "Policy",
         title: "Read job modified the project",
-        detail: `${j.worker} job ${j.id} changed ${files.length} path${files.length === 1 ? "" : "s"}: ${files.slice(0, 4).join(", ")}${files.length > 4 ? "…" : ""}`,
+        detail: `${named(j.worker)} job ${j.id} changed ${files.length} path${files.length === 1 ? "" : "s"}: ${files.slice(0, 4).join(", ")}${files.length > 4 ? "…" : ""}`,
         sourceId: j.id, detectedAt: at, action: { label: "Review files", target: "job", jobId: j.id },
         fixHint: "Review the exact changed files; a read job must not write to the project.",
         fingerprint: `policy|${files.join("|")}`,

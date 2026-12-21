@@ -103,7 +103,8 @@ describe("dashboard shell", () => {
     expect(bar).toHaveTextContent("RAM 18.0/32.0 GB");
     expect(bar).toHaveTextContent("GPU 37%");
     expect(bar).toHaveTextContent("VRAM 3.0/16.0 GB");
-    expect(bar).toHaveTextContent("Jobs 0");
+    expect(bar).not.toHaveTextContent("Jobs");
+    expect(bar).toHaveTextContent("Disk 666.0 GB free");
     fireEvent.click(screen.getByTitle("Open Runtime details"));
     const dialog = screen.getByRole("dialog", { name: "Runtime details" });
     expect(dialog).toHaveTextContent("AMD Radeon RX 9070 XT");
@@ -173,7 +174,7 @@ describe("dashboard shell", () => {
 
   it("uses the same READY word in the core and Cortex status pill", () => {
     render(<Dashboard {...base} />);
-    expect(screen.getByLabelText(/Cortex core: Claude Opus 5.5, READY/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Cortex core: Claude Opus, READY/)).toBeInTheDocument();
     expect(screen.getByTitle("READY")).toHaveClass("dash-status-pill");
   });
 
@@ -208,6 +209,35 @@ describe("dashboard shell", () => {
     expect(screen.getByTitle("Open Runtime details")).toBeInTheDocument();
     await userEvent.click(screen.getByTitle("Expand session panels"));
     expect(screen.getByLabelText("Runtime overview")).toBeInTheDocument();
+  });
+
+  it("keeps the session panels closed on a tall window until they are opened, then remembers it", () => {
+    const [h, w] = [window.innerHeight, window.innerWidth];
+    Object.assign(window, { innerHeight: 1200, innerWidth: 1920 });
+    try {
+      const first = render(<Dashboard {...base} />);
+      expect(screen.queryByLabelText("Runtime overview")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByTitle("Expand session panels"));
+      first.unmount();
+      render(<Dashboard {...base} />);
+      expect(screen.getByLabelText("Runtime overview")).toBeInTheDocument();
+    } finally { Object.assign(window, { innerHeight: h, innerWidth: w }); }
+  });
+
+  it("keeps a chat draft while another console tab is open", () => {
+    render(<Dashboard {...base} />);
+    const box = () => screen.getByLabelText<HTMLTextAreaElement>("Message Cortex");
+    fireEvent.change(box(), { target: { value: "half a thought" } });
+    fireEvent.click(screen.getByRole("tab", { name: "CLI" }));
+    expect(box()).not.toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Cortex" }));
+    expect(box()).toBeVisible();
+    expect(box().value).toBe("half a thought");
+  });
+
+  it("names the model the session reports, not the engine's tier", () => {
+    render(<Dashboard {...base} eng={{ ...base.eng, sessionModel: "claude-opus-5-6" }} />);
+    expect(screen.getByLabelText(/Cortex core: Claude Opus 5\.6/)).toBeInTheDocument();
   });
 
   it("disables usage refresh for the cooldown after a successful refresh", async () => {

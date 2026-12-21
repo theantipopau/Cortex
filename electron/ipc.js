@@ -500,7 +500,7 @@ function registerIpc({
   }
   if (cortexChat) {
     // Claude-Code-style view of the Cortex pane, read from Claude's own transcript; typed text goes through the wake queue.
-    handle('chat:read', () => { try { return cortexChat.read(); } catch (e) { return { messages: [], error: e.message }; } });
+    handle('chat:read', (opts) => { try { const o = opts && typeof opts === 'object' ? opts : {}; return cortexChat.read(Number.isInteger(o.limit) ? { limit: Math.max(1, Math.min(4000, o.limit)), since: typeof o.since === 'string' ? o.since : null } : {}); } catch (e) { return { messages: [], error: e.message }; } });
     handle('chat:send', (text) => {
       if (typeof text !== 'string' || !text.trim() || text.length > 8000) return { error: 'empty or too long' };
       if (!cortexEngine) return { error: 'Cortex is not running' };
@@ -550,7 +550,7 @@ function registerIpc({
       return err ? { error: err } : { ok: true };
     });
     // The chat's "/" picker: installed skills (personal, plugin and project), names and descriptions only.
-    handle('chat:skills', () => { try { return require('./skills').listSkills({ projectPath: getProjectPath ? getProjectPath() : null }); } catch { return []; } });
+    handle('chat:skills', () => { try { return require('./skills').listSkills({ projectPath: getProjectPath ? getProjectPath() : null, source: true }); } catch { return []; } });
     // A pasted picture is saved into the project so Cortex can read it by path; the chat sends the path.
     handle('chat:paste-image', (b64, mime) => {
       const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }[mime];

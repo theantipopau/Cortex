@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, AlertCircle, AlertTriangle, Check, Info, X } from "lucide-react";
 import { ageLabel } from "./model";
+import { useDismiss } from "./useDismiss";
 import { ATTENTION_GROUPS, splitAttention, type AttentionItem, type AttentionSeverity } from "./attention";
 import type { AttentionSnapshot } from "../api";
 
@@ -99,14 +100,7 @@ export function AttentionCentre({ snapshot, now, onAction, onAcknowledge, onAckn
     return () => clearTimeout(t);
   }, [active.length, open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
+  useDismiss(open, wrap, () => setOpen(false));
 
   const acknowledge = (item: AttentionItem) => onAcknowledge?.(item);
   const acknowledgeAll = () => onAcknowledgeAll?.(active);

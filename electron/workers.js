@@ -177,7 +177,8 @@ const MCP_TOKEN_ENV = 'CORTEX_MCP_TOKEN';
 // cost extra (usage credits on Pro). Codex is last: its CLI has failed the probe since 2026-11-07.
 const ENGINES = ['claude-fable', 'claude', 'claude-sonnet', 'copilot', 'freebuff', 'codex'];
 const CLAUDE_MODEL = { 'claude-fable': 'fable', claude: 'opus', 'claude-sonnet': 'sonnet' }; // Cortex engine -> claude --model
-const ENGINE_MODEL = { 'claude-fable': 'Fable 5.2', claude: 'Opus 5.5', 'claude-sonnet': 'Sonnet 5.5', codex: 'GPT-5.6 Terra', copilot: 'Sonnet 5.5 (Copilot)', freebuff: 'DeepSeek V4.1 Flash' };
+// Claude tiers are aliases the CLI resolves, so no version here; the session reports the exact model.
+const ENGINE_MODEL = { 'claude-fable': 'Fable', claude: 'Opus', 'claude-sonnet': 'Sonnet', codex: 'GPT-5.6 Terra', copilot: 'Sonnet 5.5 (Copilot)', freebuff: 'DeepSeek V4.1 Flash' };
 const promptDocument = (tools, userName = DEFAULT_USER_NAME) => cortexMarkdown(tools, userName);
 const toml = (v) => JSON.stringify(v); // TOML basic string; the prompt has no double quotes or backslashes
 

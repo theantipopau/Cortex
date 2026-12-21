@@ -5,7 +5,7 @@ const MAX_RESOLVED = 20;
 const MAX_TEXT = 600;
 const SEVERITIES = new Set(['critical', 'action', 'degraded', 'info']);
 const STATES = new Set(['active', 'acknowledged', 'resolved']);
-const TARGETS = new Set(['job', 'task', 'worker', 'usage', 'provider', 'allowed', 'exit', 'connector']);
+const TARGETS = new Set(['job', 'task', 'worker', 'usage', 'provider', 'allowed', 'exit', 'connector', 'setup']);
 
 const text = (v, max = MAX_TEXT) => (typeof v === 'string' ? v.slice(0, max) : '');
 const finite = (v, fallback) => (Number.isFinite(v) ? Number(v) : fallback);

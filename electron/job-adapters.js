@@ -297,11 +297,13 @@ function createAdapters({
           ...claudePowerArgs({ mode, powers, allowedCommands: powers.includes('shell') ? loadAllowed(cwd) : [], mcpConfigPath: cfg, mcpKeys: mcpNames })];
         const editorJob = powers.includes('unreal') || powers.includes('blender');
         let readSoFar = 0;
+        let answered = null; // the model behind the alias, as the CLI reports it
         return await runCli({
           ...base('claude', args, cwd), env: paneEnv(env, { ...(claudeEnv() || {}), ...keyEnv }, platform), signal, stdin: task,
           handle(o) {
             if (o.type === 'assistant') {
               for (const c of (o.message && o.message.content) || []) if (c.type === 'text' && c.text) onLine(c.text);
+              if (o.message && /^claude-/.test(o.message.model || '')) answered = o.message.model;
               const u = o.message && o.message.usage;
               if (u) readSoFar += (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
               if (editorJob && editorTokenCap > 0 && readSoFar > editorTokenCap) {
@@ -312,7 +314,7 @@ function createAdapters({
               if (o.is_error) return { error: scrub(String(o.result || o.subtype || 'claude error')).slice(0, 200) };
               const u = o.usage || {};
               const usage = { inputTokens: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0), outputTokens: u.output_tokens || 0, ...(typeof o.total_cost_usd === 'number' ? { costUsd: o.total_cost_usd } : {}) };
-              return { result: o.result == null ? '' : scrub(String(o.result)), usage };
+              return { result: o.result == null ? '' : scrub(String(o.result)), usage, ...(answered ? { model: answered } : {}) };
             }
           },
         });

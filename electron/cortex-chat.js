@@ -2,27 +2,17 @@
 const nodeFs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const { createSessionFinder, projectSlug, readHead } = require('./cortex-session');
 
 // The Cortex chat view reads Claude Code's own session transcript (~/.claude/projects/<cwd slug>/*.jsonl)
 // for the Cortex pane. Worker jobs write transcripts in the same folder, but they run headless
 // ("entrypoint":"sdk-cli"); the Cortex pane is the interactive CLI ("entrypoint":"cli").
-const MAX_MESSAGES = 200;
+const MAX_MESSAGES = 200; // your and Cortex's messages; tool calls have their own cap, so they cannot push a message out
+const TOOLS_PER_MESSAGE = 1.5;
+const KEEP = 4000; // parsed messages held for "Load earlier"
 const SCAN_BYTES = 4 * 1024 * 1024;
-const MAX_FILE = 16 * 1024 * 1024; // the chat shows 200 messages; a bigger transcript is read from its last 16 MB
+const MAX_FILE = 16 * 1024 * 1024; // a bigger transcript is read from its last 16 MB
 const CORTEX_MODEL = /fable|opus|sonnet/i; // Cortex runs on Fable, Opus or Sonnet; workers on Haiku and others
-
-/** Claude Code's project folder name for a working directory: every non-alphanumeric character becomes "-". */
-const projectSlug = (cwd) => String(cwd).replace(/[^A-Za-z0-9]/g, '-');
-
-function readHead(file, fs, bytes) {
-  let fd;
-  try {
-    fd = fs.openSync(file, 'r');
-    const buf = Buffer.alloc(bytes);
-    const n = fs.readSync(fd, buf, 0, bytes, 0);
-    return buf.subarray(0, n).toString('utf8');
-  } catch { return ''; } finally { if (fd !== undefined) try { fs.closeSync(fd); } catch { /* closed */ } }
-}
 
 const short = (v, n) => { const s = typeof v === 'string' ? v : JSON.stringify(v ?? ''); return s.length > n ? `${s.slice(0, n)}…` : s; };
 
@@ -58,9 +48,27 @@ function resultText(c) {
   return '';
 }
 
+let epochs = 0;
+/** Running parse: messages, open tool calls, and per message an id and the parse that last changed it. */
+const newState = () => ({ out: [], tools: new Map(), marks: new WeakMap(), seq: 0, rev: 0, epoch: `${Date.now().toString(36)}${++epochs}` });
+
+/** The newest `limit` messages with the tool calls between them; `more` when older ones are held. */
+function windowOf(out, limit) {
+  let talk = 0; let tools = 0; let i = out.length;
+  const cap = limit * TOOLS_PER_MESSAGE;
+  const kept = [];
+  while (i > 0 && talk < limit) {
+    const m = out[--i];
+    if (m.role === 'tool') { if (tools++ < cap) kept.push(m); } else { talk++; kept.push(m); }
+  }
+  return { messages: kept.reverse(), more: i > 0 };
+}
+
 /** Transcript lines -> chat messages: text, tool calls with their results, and app wake lines. */
-function parseTranscript(text, state = { out: [], tools: new Map() }) {
+function parseTranscript(text, state = newState()) {
   const { out, tools } = state;
+  const rev = ++state.rev;
+  const from = out.length;
   for (const line of String(text).split('\n')) {
     if (!line.trim()) continue;
     let o; try { o = JSON.parse(line); } catch { continue; }
@@ -83,7 +91,7 @@ function parseTranscript(text, state = { out: [], tools: new Map() }) {
       for (const b of Array.isArray(content) ? content : []) {
         if (b && b.type === 'tool_result' && tools.has(b.tool_use_id)) {
           const m = tools.get(b.tool_use_id);
-          m.result = short(resultHead(resultText(b.content)), 1500); m.error = !!b.is_error;
+          m.result = short(resultHead(resultText(b.content)), 1500); m.error = !!b.is_error; const mark = state.marks.get(m); if (mark) mark.rev = rev;
         } else if (b && b.type === 'text' && b.text && !/^<(system-reminder|command)/.test(b.text.trim())) {
           out.push({ role: /^\[[a-z:-]+\]/i.test(b.text.trim()) ? 'app' : 'user', text: short(b.text.trim(), 4000), at });
         }
@@ -99,10 +107,11 @@ function parseTranscript(text, state = { out: [], tools: new Map() }) {
       }
     }
   }
+  for (const m of out.slice(from)) state.marks.set(m, { id: ++state.seq, rev });
   // Keep the running state bounded: old messages and their tool ids drop off.
-  if (out.length > MAX_MESSAGES * 2) out.splice(0, out.length - MAX_MESSAGES);
+  if (out.length > KEEP * 1.5) out.splice(0, out.length - KEEP);
   if (tools.size > 1000) for (const k of [...tools.keys()].slice(0, tools.size - 500)) tools.delete(k);
-  return out.slice(-MAX_MESSAGES);
+  return windowOf(out, MAX_MESSAGES).messages;
 }
 
 /** Bytes [from, to) of a file. */
@@ -138,42 +147,23 @@ function readTail(file, fs, size, maxBytes) {
 function createCortexChat({ getProjectPath, home = os.homedir(), fs = nodeFs, maxBytes = MAX_FILE }) {
   // state carries parsed messages and open tool calls; rest is a trailing line Claude has not finished writing.
   let cache = { file: null, mtime: 0, size: 0, messages: [], state: null, rest: Buffer.alloc(0) };
-  const kinds = new Map(); // file -> entrypoint ("cli" for the Cortex pane, "sdk-cli" for jobs); fixed per session
-  function entrypointOf(f) {
-    if (kinds.has(f)) return kinds.get(f);
-    let text = '';
-    try { const st = fs.statSync(f); text = st.size <= SCAN_BYTES ? fs.readFileSync(f, 'utf8') : readHead(f, fs, SCAN_BYTES); } catch { return null; }
-    const m = /"entrypoint":"([a-z-]+)"/.exec(text);
-    // The Cortex pane is started with the name Cortex; another `claude` run in the folder is "cli" too.
-    const kind = m && m[1] === 'cli' && text.includes('"agentName":"Cortex"') ? 'cortex' : m && m[1];
-    if (m) kinds.set(f, kind); // an empty new session has none yet: look again next time
-    if (kinds.size > 200) kinds.delete(kinds.keys().next().value);
-    return m ? kind : null;
-  }
+  const finder = createSessionFinder({ fs });
   const isCli = (k) => k === 'cli' || k === 'cortex';
   const projectDir = () => { const cwd = getProjectPath(); return cwd ? path.join(home, '.claude', 'projects', projectSlug(cwd)) : null; };
-  /** The project's transcripts, newest first. */
-  function transcripts(limit) {
-    const dir = projectDir();
-    if (!dir) return [];
-    let names;
-    try { names = fs.readdirSync(dir).filter((n) => n.endsWith('.jsonl')); } catch { return []; }
-    return names.map((n) => { const f = path.join(dir, n); try { return { f, m: fs.statSync(f).mtimeMs }; } catch { return null; } })
-      .filter(Boolean).sort((a, b) => b.m - a.m).slice(0, limit);
-  }
-  function sessionFile() {
-    const list = transcripts(12);
-    const hit = list.find(({ f }) => entrypointOf(f) === 'cortex') || list.find(({ f }) => entrypointOf(f) === 'cli');
+  const transcripts = () => { const cwd = getProjectPath(); return cwd ? finder.transcripts(home, cwd) : []; };
+  /** The Cortex pane's transcript; failing that another interactive `claude` run in the folder. */
+  function sessionFile(list = transcripts()) {
+    const hit = list.find(({ f, size }) => finder.kindOf(f, size) === 'cortex') || list.find(({ f, size }) => finder.kindOf(f, size) === 'cli');
     return hit ? hit.f : null;
   }
   // 3.1.6 chat v2: an earlier session is Cortex's when it is the interactive CLI and its own
   // (non-sidechain) assistant turns all ran on a Cortex model; a worker on Haiku is not listed.
   const sessionInfo = new Map(); // file -> { mtime, info|null }
-  function describe(f, mtime) {
+  function describe(f, mtime, size) {
     const hit = sessionInfo.get(f);
     if (hit && hit.mtime === mtime) return hit.info;
     let info = null;
-    if (isCli(entrypointOf(f))) {
+    if (isCli(finder.kindOf(f, size))) {
       const text = readHead(f, fs, SCAN_BYTES);
       let startedAt = null; let firstLine = ''; let models = 0; let other = false;
       for (const l of text.split('\n')) {
@@ -195,15 +185,23 @@ function createCortexChat({ getProjectPath, home = os.homedir(), fs = nodeFs, ma
     return info;
   }
   function listSessions() {
-    const live = sessionFile();
-    return transcripts(40).filter(({ f }) => f !== live).map(({ f, m }) => describe(f, m)).filter(Boolean).slice(0, 10);
+    const list = transcripts();
+    const live = sessionFile(list);
+    const out = [];
+    for (const { f, m, size } of list) {
+      const info = f !== live && describe(f, m, size);
+      if (info && out.push(info) === 10) break;
+    }
+    return out;
   }
   return {
     /**
      * Newest Cortex messages. A transcript that only grew is read from where the last read stopped
      * (3.1.2: Cortex transcripts reach 8-15 MB, and the chat polls every 1.2 s while Cortex works).
+     * With a limit (3.2.2, the chat) each message has an id, and `since` (the last rev) returns only what is
+     * new or changed: `patch` true, to merge by id. Without one: the newest messages as they are.
      */
-    read() {
+    read({ limit, since } = {}) {
       const file = sessionFile();
       if (!file) return { file: null, messages: [] };
       let st; try { st = fs.statSync(file); } catch { return { file: null, messages: [] }; }
@@ -215,12 +213,20 @@ function createCortexChat({ getProjectPath, home = os.homedir(), fs = nodeFs, ma
       } else if (cache.file !== file || cache.mtime !== st.mtimeMs || cache.size !== st.size) {
         let buf = null; try { buf = readTail(file, fs, st.size, maxBytes); } catch { /* keep the last one */ }
         if (buf && buf.length) {
-          const state = { out: [], tools: new Map() };
+          const state = newState();
           const { messages, rest } = feed(buf, state);
           cache = { file, mtime: st.mtimeMs, size: st.size, messages, state, rest };
         }
       }
-      return { file: path.basename(file), at: st.mtimeMs, messages: cache.messages };
+      const base = { file: path.basename(file), at: st.mtimeMs };
+      if (!limit) return { ...base, messages: cache.messages };
+      const { state } = cache;
+      if (!state) return { ...base, messages: [], rev: null, patch: false, more: false };
+      const { messages, more } = windowOf(state.out, limit);
+      const [epoch, last] = String(since || '').split(':');
+      const patch = epoch === state.epoch;
+      const all = messages.map((m) => ({ m, ...state.marks.get(m) }));
+      return { ...base, rev: `${state.epoch}:${state.rev}`, patch, more, messages: (patch ? all.filter((x) => x.rev > Number(last)) : all).map(({ m, id }) => ({ ...m, id })) };
     },
     listSessions,
     /** An earlier session, read-only. Only a file name from listSessions() is accepted. */

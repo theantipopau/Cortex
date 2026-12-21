@@ -227,3 +227,10 @@ test('cli:status and cli:update ipc delegate; absent without cli', async () => {
   registerIpc({ ...base, ipcMain: { handle: (ch, fn) => { h2[ch] = fn; } } });
   assert.strictEqual(h2['cli:status'], undefined);
 });
+
+// 3.2.2: `claude --model opus` on an older CLI quietly runs Opus 5.5.
+test('a Claude CLI older than 2.1.354 says which models it cannot run', async () => {
+  const claudeAt = async (v) => (await createCliUpdates({ execFile: fake({ 'claude.exe --version': `${v} (Claude Code)\n` }).execFile, platform: 'win32' }).refresh(['claude'])).find((s) => s.id === 'claude');
+  assert.match((await claudeAt('2.1.341')).modelNote, /2\.1\.354.*Opus 5\.6 and Sonnet 5\.6/);
+  assert.strictEqual((await claudeAt('2.1.354')).modelNote, undefined);
+});

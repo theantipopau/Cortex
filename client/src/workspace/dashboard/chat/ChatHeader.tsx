@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useDismiss } from "../useDismiss";
+import { useRef, useState } from "react";
 import { ChevronDown, History, Search } from "lucide-react";
 import type { ChatSession } from "../../api";
 
+/** The engine's own compaction point (COMPACT_AT in cortex-engine.js), until it reports one. */
+export const COMPACT_AT_DEFAULT = 100000;
 const k = (n: number) => `${Math.round(n / 1000)}k`;
 const when = (at: number | null) => (at ? new Date(at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
@@ -14,14 +17,8 @@ export function ChatHeader({ tokens, compactAt, sessions, viewing, onPick, onFre
   const [confirm, setConfirm] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   // 3.2.1: the menu closes on Escape anywhere or a click outside it, like any other menu.
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) { setOpen(false); setConfirm(false); } };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); setConfirm(false); } };
-    document.addEventListener("mousedown", down); document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
-  }, [open]);
-  const limit = compactAt || 150000; // Dashboard's /compact hint uses the same default
+  useDismiss(open, box, () => { setOpen(false); setConfirm(false); });
+  const limit = compactAt || COMPACT_AT_DEFAULT;
   const pct = tokens ? Math.min(100, Math.round((tokens / limit) * 100)) : 0;
   const close = () => { setOpen(false); setConfirm(false); };
   return (

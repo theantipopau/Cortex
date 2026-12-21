@@ -360,3 +360,14 @@ describe("attention model", () => {
     });
   });
 });
+
+it("says once when Claude Code is too old for the newest models", () => {
+  const cli = [{ id: "claude", installed: "2.1.341", latest: "2.1.354", updatable: true, updateAvailable: true, modelNote: "needs 2.1.354" }, { id: "codex", installed: "1.0.0", latest: "1.0.0", updatable: true, updateAvailable: false }];
+  const items = attentionItems({ gauges: [], nodes: [], jobs: [], snaps: {}, cli, now: NOW });
+  expect(items.map((i) => [i.id, i.detail])).toEqual([["update:models:claude", "needs 2.1.354"]]);
+});
+
+it("names the worker, not its id", () => {
+  const items = attentionItems({ gauges: [], nodes: [], jobs: [job({ worker: "claude-sonnet", state: "no_output", startedAt: NOW - 9000, endedAt: NOW - 5000 })], snaps: {}, workers: [{ id: "claude-sonnet", label: "Claude Sonnet", enabled: true }] as WorkerInfo[], now: NOW });
+  expect(items.map((i) => i.title)).toContain("Claude Sonnet returned no output");
+});

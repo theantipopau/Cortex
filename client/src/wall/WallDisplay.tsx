@@ -4,7 +4,7 @@ import { CortexMark } from "../workspace/CortexMark";
 import type { Job } from "../workspace/api";
 import { BrainView } from "../workspace/dashboard/BrainView";
 import type { Subagent } from "../workspace/dashboard/BrainView";
-import { buildBrain, elapsed, ENGINE_MODEL, gauges, type Gauge } from "../workspace/dashboard/model";
+import { buildBrain, elapsed, engineModel, gauges, type Gauge } from "../workspace/dashboard/model";
 import { orderGauges, readPinnedGauges } from "../workspace/dashboard/gauge-prefs";
 import { acceptWallState, jobLocks, jobScope, planChecklist, wallActivity, wallCortex, type WallActivityItem } from "./wall-state";
 import type { WallState, WallTasks } from "./wall-types";
@@ -343,7 +343,7 @@ export function WallDisplay({
   const active = state.jobs.filter((job) => ACTIVE.has(job.state));
   const engineKey = engine?.engine ?? "claude";
   const engineLabel = ENGINE_LABEL[engineKey] ?? engineKey;
-  const coreModel = ENGINE_MODEL[engineKey];
+  const coreModel = engineModel(engineKey, engine);
   const coreStatus = cortex.label === "ready" ? "READY" : cortex.label === "delegating" ? "DELEGATING" : cortex.label.toUpperCase();
   const run = state.run;
   const runTotal = run ? Math.max(1, run.deadline - run.startedAt) : 0;

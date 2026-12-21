@@ -12,6 +12,7 @@ const path = require('path');
 // its module pulls in snapshot-store/claude-home (touch ~/.claude). Metadata only; no text kept.
 
 const BATCH = 50;
+const CACHE_VERSION = 1;
 const yieldLoop = () => new Promise((r) => setImmediate(r));
 
 async function listJsonl(dir, out = []) {
@@ -28,12 +29,14 @@ async function listJsonl(dir, out = []) {
 /**
  * @param {string} root  e.g. ~/.claude/projects
  * @param {{ pollMs?: number, chunkBytes?: number }} [opts]
+ * opts.cacheFile: offsets and totals are saved there, so a restart reads only what is new.
  * `tokens` = main-thread + subagent usage (files under <session>/subagents/), deduped by message id.
  * @returns {Collector}
  */
 function claudeLogs(root, opts = {}) {
   const pollMs = opts.pollMs || 30000;
   const chunkBytes = opts.chunkBytes || 1024 * 1024; // read size per step; yields between chunks
+  const { cacheFile } = opts;
   return {
     id: 'claude-logs',
     async start(emit) {
@@ -143,6 +146,40 @@ function claudeLogs(root, opts = {}) {
         return changed;
       }
 
+      const groupOf = (file) => locate(file).id;
+      // Saved: offsets, per-session totals and the last message ids (a streamed message repeats its id on
+      // neighbouring lines, so only the newest ids matter). Metadata only, as in the snapshot.
+      let dirty = false;
+      async function save() {
+        if (!cacheFile || !dirty) return;
+        dirty = false;
+        const rows = [...sessions.values()].map((s) => ({ ...s, skills: [...s.skills], seen: [...(seenMsgs.get(s.id) || [])].slice(-200), sub: [...(subFiles.get(s.id) || [])] }));
+        const tmp = `${cacheFile}.tmp`;
+        try {
+          await fs.promises.writeFile(tmp, JSON.stringify({ v: CACHE_VERSION, root, files: [...files], rows }), { mode: 0o600 });
+          await fs.promises.rename(tmp, cacheFile);
+        } catch { dirty = true; }
+      }
+      async function load() {
+        if (!cacheFile) return;
+        try {
+          const c = JSON.parse(await fs.promises.readFile(cacheFile, 'utf8'));
+          if (c.v !== CACHE_VERSION || c.root !== root) return;
+          // A file that is gone or shorter than its offset makes the whole session's totals wrong: read that session again.
+          const bad = new Set();
+          await Promise.all(c.files.map(async ([f, off]) => {
+            try { if ((await fs.promises.stat(f)).size < off) bad.add(groupOf(f)); } catch { bad.add(groupOf(f)); }
+          }));
+          for (const { seen, sub, ...s } of c.rows) {
+            if (bad.has(s.id)) continue;
+            sessions.set(s.id, { ...s, skills: new Set(s.skills) });
+            seenMsgs.set(s.id, new Set(seen));
+            if (sub.length) subFiles.set(s.id, new Set(sub));
+          }
+          for (const [f, off] of c.files) if (sessions.has(groupOf(f))) files.set(f, off);
+        } catch { files.clear(); sessions.clear(); seenMsgs.clear(); subFiles.clear(); /* no cache, or a damaged one */ }
+      }
+
       async function scan() {
         const all = await listJsonl(root);
         let changed = false;
@@ -157,8 +194,10 @@ function claudeLogs(root, opts = {}) {
 
       const queue = (fn) => { busy = busy.then(fn).catch(() => {}); return busy; };
 
-      await scan();
+      await load();
+      if (await scan()) dirty = true;
       snapshot();
+      await save();
 
       let timer;
       const pending = new Set();
@@ -169,7 +208,7 @@ function claudeLogs(root, opts = {}) {
           const batch = [...pending]; pending.clear();
           if (stopped) return;
           const res = await Promise.all(batch.map((f) => readFile(f).catch(() => false)));
-          if (res.some(Boolean) && !stopped) snapshot();
+          if (res.some(Boolean) && !stopped) { dirty = true; snapshot(); }
         }), 50);
       };
 
@@ -183,7 +222,8 @@ function claudeLogs(root, opts = {}) {
 
       const poll = setInterval(() => queue(async () => {
         if (stopped) return;
-        if (await scan()) snapshot();
+        if (await scan()) { dirty = true; snapshot(); }
+        await save();
       }), pollMs);
       poll.unref();
 
@@ -192,6 +232,7 @@ function claudeLogs(root, opts = {}) {
         clearTimeout(timer);
         clearInterval(poll);
         if (watcher) watcher.close();
+        return queue(save);
       };
     },
   };

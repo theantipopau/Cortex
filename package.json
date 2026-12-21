@@ -1,6 +1,6 @@
 {
   "name": "cortex-overlay",
-  "version": "3.2.1",
+  "version": "3.2.2",
   "description": "Cortex: a desktop mission control that plans with one AI agent and delegates to others.",
   "private": true,
   "type": "commonjs",
@@ -25,6 +25,9 @@
     "audit:wall": "electron scripts/wall-render-audit.mjs",
     "audit:runtime": "electron scripts/measure-runtime.mjs",
     "icons": "node scripts/make-icons.mjs"
+  },
+  "overrides": {
+    "qs": "^6.17.1"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

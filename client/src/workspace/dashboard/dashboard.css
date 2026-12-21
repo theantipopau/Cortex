@@ -38,7 +38,7 @@ body { overflow: hidden; }
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 30px 104px minmax(0, 1fr) auto;
+  grid-template-rows: 30px 88px minmax(0, 1fr) auto;
   grid-template-areas: "title" "top" "body" "bottom";
   gap: 10px;
   padding: 0 12px 12px;
@@ -95,7 +95,7 @@ body { overflow: hidden; }
 .dash-project-menu small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dash-dim); font: 10px var(--dash-mono); }
 .dash-icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; padding: 0; cursor: pointer; color: var(--dash-dim); background: transparent; border: 1px solid var(--dash-line); border-radius: 7px; }
 .dash-icon-btn:hover { color: var(--dash-brand); border-color: var(--dash-brand); background: var(--dash-brand-soft); }
-.dash-gauges { position: relative; display: grid; grid-template-columns: repeat(9, minmax(44px, 1fr)); grid-auto-flow: row; align-items: center; gap: 4px; min-width: 0; height: 86px; padding: 4px 8px; overflow: hidden; border: 1px solid var(--dash-line); border-radius: var(--dash-radius); background: rgba(18, 19, 24, .7); }
+.dash-gauges { position: relative; display: grid; grid-template-columns: repeat(9, minmax(44px, 1fr)); grid-auto-flow: row; align-items: center; gap: 4px; min-width: 0; height: 100%; box-sizing: border-box; padding: 4px 8px; overflow: hidden; border: 1px solid var(--dash-line); border-radius: var(--dash-radius); background: rgba(18, 19, 24, .7); }
 .dash-gauge { min-width: 44px; display: grid; justify-items: center; align-content: center; gap: 1px; border-radius: 8px; padding: 1px; color: var(--dash-off); }
 .dash-gauge:hover { background: rgba(167, 139, 250, .055); }
 .dash-gauge svg { width: 42px; height: 42px; overflow: visible; }
@@ -157,7 +157,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 /* ---------- body ---------- */
 .dash-body { grid-area: body; min-height: 0; min-width: 0; display: grid; grid-template-columns: 218px minmax(0, 1fr) 7px var(--dash-console-w, 400px); gap: var(--dash-gap); }
 .dash-sidebar, .dash-centre, .dash-rightrail, .dash-console-shell { min-width: 0; min-height: 0; }
-.dash-sidebar { display: flex; flex-direction: column; gap: 10px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }
+.dash-sidebar { display: flex; flex-direction: column; gap: 10px; overflow-x: hidden; overflow-y: auto; padding-right: 2px; }
 .dash-side-title { display: grid; gap: 2px; padding: 0 4px; }
 .dash-side-title strong { font-size: .86rem; font-weight: 600; }
 .dash-nav { display: grid; gap: 2px; }
@@ -189,7 +189,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .dash-recent { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 5px; padding: 8px; border: 1px solid var(--dash-line); border-radius: var(--dash-radius); background: rgba(18, 19, 24, .78); overflow: hidden; }
 .dash-recent > header { flex: none; display: flex; align-items: center; justify-content: space-between; }
 .dash-recent-count { min-width: 18px; height: 18px; display: inline-grid; place-items: center; border-radius: 99px; color: var(--dash-brand); background: var(--dash-brand-soft); font: 700 10px var(--dash-mono); }
-.dash-recent-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 1px; scrollbar-width: thin; }
+.dash-recent-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 1px; }
 .dash-recent-list li { min-width: 0; }
 .dash-recent-list button, .dash-recent-static { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; padding: 5px 3px; border-radius: 4px; color: var(--dash-text); cursor: pointer; font: 12px/1.3 var(--dash-sans); align-items: flex-start; }
 .dash-recent-static { cursor: default; }
@@ -259,7 +259,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .dash-console-pop header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .dash-console-pop .dash-summary { margin: 0; }
 .dash-console-pop .dash-kv { gap: 4px; }
-.dash-console-tabs { flex: none; display: flex; align-items: stretch; gap: 2px; min-height: 33px; padding: 0 4px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid var(--dash-line); scrollbar-width: thin; }
+.dash-console-tabs { flex: none; display: flex; align-items: stretch; gap: 2px; min-height: 33px; padding: 0 4px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid var(--dash-line); }
 .dash-console-tab-wrap { display: inline-flex; align-items: center; flex: none; border-bottom: 2px solid transparent; }
 .dash-console-tab-wrap.is-active { border-bottom-color: var(--dash-brand); }
 .dash-console-tab { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; height: 31px; padding: 0 8px; cursor: pointer; white-space: nowrap; color: var(--dash-dim); font: 600 11px var(--dash-mono); }
@@ -499,7 +499,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
   .dash-gauge svg { width: 37px; height: 37px; }
 }
 @media (max-width: 1180px) {
-  .dash { grid-template-rows: 30px 92px minmax(0, 1fr) auto; }
+  .dash { grid-template-rows: 30px 88px minmax(0, 1fr) auto; }
   .dash-body { grid-template-columns: 176px minmax(0, 1fr) 270px; gap: 8px; }
   .dash-top { grid-template-columns: minmax(190px, .8fr) minmax(340px, 2fr) minmax(160px, auto); }
   .dash-top-actions { display: none; }
@@ -1377,8 +1377,9 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 
 /* 3.1.2 Cortex chat: the main console tab, styled after Claude Code desktop. */
 .dash-console-panel.is-chat { padding: 0; overflow: hidden; display: flex; }
+.dash-console-panel.is-chat[hidden] { display: none; }
 .dash-console-panel.is-chat .chat-view { flex: 1; position: relative; }
-.chat-view .chat-scroll { padding: 14px 14px 18px; gap: 14px; scroll-behavior: smooth; }
+.chat-view .chat-scroll { padding: 14px 14px 18px; gap: 14px; }
 .chat-msg { animation: chat-in .22s ease-out both; }
 .chat-msg.is-user { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; max-width: 86%; padding: 0; border: 0; background: none; border-radius: 0; }
 .chat-bubble { padding: 9px 13px; border-radius: 16px 16px 4px 16px; background: linear-gradient(180deg, #1F2A36, #19222D); border: 1px solid rgba(139, 147, 163, .16); color: var(--dash-text); font: 14px/1.55 var(--font-ui); white-space: pre-wrap; word-break: break-word; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
@@ -1416,7 +1417,7 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .chat-empty-mark { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; color: var(--dash-brand); background: radial-gradient(circle, rgba(167, 139, 250, .16), transparent 70%); animation: chat-glow 3s ease-in-out infinite; }
 .chat-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 10px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(251, 191, 36, .25); background: rgba(251, 191, 36, .07); color: #f3d08a; font: 12.5px/1.45 var(--font-ui); }
 .chat-banner button, .chat-jump { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid rgba(139, 147, 163, .25); border-radius: 999px; background: #15171c; color: var(--dash-text); font: 12px var(--font-ui); cursor: pointer; }
-.chat-jump { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); z-index: 2; }
+.chat-jump { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); z-index: 2; }
 .chat-view .chat-note { margin: 0 12px 6px; }
 .chat-view .chat-input { flex-direction: column; align-items: stretch; gap: 0; margin: 0 10px 10px; padding: 0; border: 1px solid rgba(139, 147, 163, .2); border-radius: 14px; background: linear-gradient(180deg, #15171c, #10161E); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 10px 26px rgba(0, 0, 0, .3); transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
 .chat-view .chat-input:focus-within { border-color: rgba(167, 139, 250, .45); box-shadow: 0 0 0 3px rgba(167, 139, 250, .08), 0 10px 26px rgba(0, 0, 0, .3); }
@@ -1579,9 +1580,6 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 .chat-input:focus-within .chat-hint { opacity: 1; }
 
 /* 14. Press feedback on buttons; never on keyboard-repeat surfaces. */
-.dash :is(.dash-primary-btn, .dash-secondary-btn, .dash-quick-grid button, .chat-send, .settings-btn):active:not(:disabled) { transform: scale(.97); }
-.dash :is(.dash-primary-btn, .dash-secondary-btn, .dash-quick-grid button, .chat-send) { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { .dash :is(.dash-primary-btn, .dash-secondary-btn, .dash-quick-grid button, .chat-send, .settings-btn):active { transform: none; } }
 
 /* 8. The sidebar fits a 768 px tall window without scrolling. */
 @media (max-height: 820px) { .dash-nav-item { padding-block: 5px; } .dash-autopilot { gap: 6px; } }
@@ -1610,3 +1608,27 @@ button.dash-attention-row { all: unset; box-sizing: border-box; display: grid; g
 @media (prefers-reduced-motion: reduce) { .brain-job { animation: none !important; } }
 .brain-jobs.is-dim { opacity: .3; }
 .brain-job-more { font: 600 11px/1 var(--font-ui); fill: var(--arm-color); paint-order: stroke; stroke: var(--c-bg, #0c0d10); stroke-width: 3px; pointer-events: none; }
+
+/* 3.2.2: what each agent did last, shown only while nothing runs. */
+.brain-arm-label.is-last { fill: var(--dash-dim); }
+.brain-arm-label.is-last.is-bad { fill: var(--c-warn); }
+
+/* ── 3.2.2 final GUI pass ── */
+/* Popovers: the header keeps its own padding (an older ".dash-attention-pop header" rule won), and the Legend floats
+   over the Brain instead of pushing it down. */
+.dash-attention-pop .dash-attention-header { padding: 11px 12px; }
+.brain-legend-anchor { position: relative; }
+.brain-legend-popover { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; width: 320px; padding: 8px; border: 1px solid var(--dash-line); border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, .4); }
+/* The +N list was cut off by the gauge card, and "Latest" sat on top of the decision card. */
+.dash-gauges:has(.dash-gauge-pop) { overflow: visible; }
+.chat-jump-anchor { position: relative; flex: none; height: 0; }
+/* Every button answers a press. `scale` leaves any transform of its own alone; wide rows move less. */
+.dash button, .settings-btn { transition: scale var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out); }
+:is(.dash button, .settings-btn):active:not(:disabled) { scale: .97; }
+.dash :is(.dash-nav-item, .dash-now, .dash-statusbar-main, .dash-input-btn, .ws-job-main, .task-card, .dash-recent-list button, .dash-activity button):active:not(:disabled) { scale: .99; }
+@media (hover: hover) { .dash :is(.dash-nav-item, .ws-job-main, .dash-gauge-more, .dash-attention-ack, .dash-attention-action):hover:not(:disabled) { background-color: rgba(167, 139, 250, .09); } }
+@media (prefers-reduced-motion: reduce) { :is(.dash button, .settings-btn):active:not(:disabled) { scale: none; } }
+/* Drawers: job rows at the size of the other lists; Runtime wears the same surface and puts its title first. */
+.dash-drawer .ws-job-main { font-size: 13px; }
+.runtime-drawer.dash-drawer { background: var(--dash-bg-0); }
+.dash .runtime-drawer .dash-drawer-head > div > p { order: -1; }

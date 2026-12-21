@@ -19,7 +19,7 @@ import { JobsPanel } from "./Jobs";
 import { JobComposer } from "./JobComposer";
 import { Layout } from "./Layout";
 import { Dashboard, type ConsoleView } from "./dashboard/Dashboard";
-import { setProviderCatalog } from "./dashboard/model";
+import { engineModel, setProviderCatalog } from "./dashboard/model";
 import { GAUGE_PREF_EVENT } from "./dashboard/gauge-prefs";
 import { ProjectBar } from "./ProjectBar";
 import { SettingsDialog, type SectionId } from "./Settings";
@@ -38,7 +38,6 @@ const list = <T,>(v: T[] | { error: string } | null): T[] => (Array.isArray(v) ?
 const isDead = (s?: string) => s === "exited" || s === "error";
 const FINAL = new Set(["done", "no_changes", "no_output", "error", "timeout", "cancelled"]);
 const MAX_BUF = 1 << 20; // chars of buffered output per pane
-const ENGINE_MODEL = { "claude-fable": "Fable 5.2", claude: "Opus 5.5", "claude-sonnet": "Sonnet 5.5", codex: "GPT-5.6 Terra", copilot: "Sonnet 5.5 via Copilot", freebuff: "DeepSeek V4.1 Flash" } as const;
 const CONN: ItemState[] = ["connected", "unreachable", "unauthorized", "not-configured", "loading", "off"];
 const PROJECT_KEY = "cortex.project";
 const EMPTY_WALL_CONFIG: WallConfig = { displayId: "", textScale: 1 };
@@ -363,7 +362,7 @@ export function Workspace({ api }: { api: OverlayApi }) {
   const fbAt = typeof fbData?.capturedAt === "string" ? Date.parse(fbData.capturedAt) : NaN;
   const fbAge = Number.isFinite(fbAt) ? `as of ${ago(Math.max(0, now - fbAt))}` : "";
   const items: StripItem[] = [
-    { id: "cortex", label: "Cortex", model: ENGINE_MODEL[eng.engine], state: cortex.state, stateLabel: cortex.label, title: eng.resting ? `Cortex is idle while ${eng.jobs} job(s) run; it wakes on the next report` : `Cortex is ${cortex.label}`, icon: <CortexMark label="Cortex" /> },
+    { id: "cortex", label: "Cortex", model: engineModel(eng.engine, eng), state: cortex.state, stateLabel: cortex.label, title: eng.resting ? `Cortex is idle while ${eng.jobs} job(s) run; it wakes on the next report` : `Cortex is ${cortex.label}`, icon: <CortexMark label="Cortex" /> },
     { id: "claude-code", label: "Claude Code", state: claudeState, title: `Sonnet: ${wstate("claude-sonnet")}, Haiku: ${wstate("claude-haiku")}` },
     { id: "antigravity", label: "Antigravity · Gemini", state: wstate("antigravity") },
     { id: "freebuff", label: "Freebuff", model: fbLeft, state: wstate("freebuff"), title: fbLeft ? `${fbLeft} left (last Freebuff reading${fbAge ? `, ${fbAge}` : ""})` : "No Freebuff reading yet — balance loads automatically" },
@@ -537,7 +536,7 @@ export function Workspace({ api }: { api: OverlayApi }) {
         memory: <MemoryTab snap={snaps["inventory"]} read={(n) => api.memoryRead(n)} />,
         activity: <><JobsPanel jobs={visibleJobs} api={api} now={now} labelOf={jobLabel} sel={openJob} onSel={setOpenJob} filter={jobFilter} onClearFilter={() => setJobFilter(null)} />{!openJob && <Ticker rows={rows} snaps={logs} now={now} />}</>,
       }} />}
-      centre={<div className="ws-brain" data-testid="brain-slot"><Brain panes={panes} states={states} activity={act} jobs={jobList} workers={workers} quota={brainQuota(snaps)} defaultModel={fbModel} model={ENGINE_MODEL[eng.engine]} onSelect={select} /></div>}
+      centre={<div className="ws-brain" data-testid="brain-slot"><Brain panes={panes} states={states} activity={act} jobs={jobList} workers={workers} quota={brainQuota(snaps)} defaultModel={fbModel} model={engineModel(eng.engine, eng)} onSelect={select} /></div>}
       right={
         <aside className="ws-right" aria-label={advisor?.label ?? "Cortex"}>
           {advisor ? (

@@ -1,3 +1,4 @@
+import { useDismiss } from "./useDismiss";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Activity, AlertTriangle, Check, ChevronDown, Clock3, Power } from "lucide-react";
 import { CortexMark } from "../CortexMark";
@@ -34,6 +35,18 @@ export function armLabel(jobs: Job[], now: number): string {
   if (jobs.length === 1) return `${cutOnWord(jobs[0]!.task || "job", 32)} · ${agoShort(now - jobs[0]!.startedAt).replace(" ago", "")}`;
   const newest = jobs.reduce((a, b) => (b.startedAt > a.startedAt ? b : a));
   return `${jobs.length} jobs · ${cutOnWord(newest.task || "job", 24)}`;
+}
+
+/** 3.2.2: with nothing running, each arm says what its agent did last: result, task and age. */
+export function lastJobLabels(jobs: Job[], worker: string, now: number): { tries: string[]; bad: boolean; tip: string } | null {
+  if (jobs.some((j) => j.state === "running" || j.state === "queued")) return null;
+  const last = jobs.filter((j) => j.worker === worker).reduce<Job | null>((a, j) => (!a || (j.endedAt ?? j.startedAt) > (a.endedAt ?? a.startedAt) ? j : a), null);
+  if (!last) return null;
+  const word = JOB_TIP[last.state] ?? last.state;
+  const result = word[0]!.toUpperCase() + word.slice(1);
+  const age = agoShort(now - (last.endedAt ?? last.startedAt)).replace(" ago", "");
+  const text = (max: number) => `${result} · ${cutOnWord(last.task || "job", max)} · ${age}`;
+  return { tries: [text(28), text(16), `${result} · ${age}`], bad: !["done", "no_changes", "cancelled"].includes(last.state), tip: `Last job: ${text(80)}` };
 }
 
 /** 3.2.1: an agent's job tentacles: running jobs first, then today's newest finished ones, at most five. */
@@ -173,8 +186,8 @@ export function taperPath(start: Pt, control: Pt, end: Pt, w0: number, w1: numbe
   return `M ${left.join(" L ")} L ${right.reverse().join(" L ")} Z`;
 }
 
-function Arm({ node, link, live, taken, placement, center, coreRadius, index, now, dim, obstacles, compact }: {
-  node: BrainNode; link?: BrainLink; live: Job[]; taken: Rect[]; placement: NodePlacement; center: Point;
+function Arm({ node, link, live, last, taken, placement, center, coreRadius, index, now, dim, obstacles, compact }: {
+  node: BrainNode; link?: BrainLink; live: Job[]; last: ReturnType<typeof lastJobLabels>; taken: Rect[]; placement: NodePlacement; center: Point;
   coreRadius: number; index: number; now: number; dim: boolean; obstacles: Rect[]; compact: boolean;
 }) {
   const g = armGeometry(placement, center, coreRadius, index, obstacles, compact);
@@ -187,7 +200,7 @@ function Arm({ node, link, live, taken, placement, center, coreRadius, index, no
   const style = { "--arm-color": accent, "--arm-scale": scale } as CSSProperties;
   // 3.1.6 Orbit: one label per arm; the routing reason, scope and locks move into its tooltip.
   const full = armLabel(live, now);
-  const tip = [full, link?.reason, link?.scope, link?.locked.length ? `locks ${link.locked.join(" + ")}` : ""].filter(Boolean).join(" · ");
+  const tip = [full || last?.tip, link?.reason, link?.scope, link?.locked.length ? `locks ${link.locked.join(" + ")}` : ""].filter(Boolean).join(" · ");
   // The label sits beside the arm where it clears every badge, name and the core; failing that it
   // drops to the running time, then to the tooltip alone. It also keeps more room from every other worker than from its own arm, so it never reads as a neighbour's. ponytail: 12 px mono width estimate.
   const solids = [...obstacles, paddedRect(nodeRect(placement, compact), 4 * scale)];
@@ -207,7 +220,7 @@ function Arm({ node, link, live, taken, placement, center, coreRadius, index, no
   };
   // A bare "4m" said nothing about the job; a short task name comes before it.
   const time = full.split(" · ").pop() ?? "";
-  const tries = !full ? [] : live.length > 1 ? [full, `${live.length} jobs`] : [full, `${cutOnWord(live[0]!.task || "job", 14)} · ${time}`, time];
+  const tries = !full ? last?.tries ?? [] : live.length > 1 ? [full, `${live.length} jobs`] : [full, `${cutOnWord(live[0]!.task || "job", 14)} · ${time}`, time];
   let pick: { text: string; at: { x: number; y: number; anchor: "middle" | "start" | "end" } } | undefined;
   for (const text of tries) { const a = spot(text); if (a) { pick = { text, at: a }; break; } }
   const label = pick?.text ?? ""; const at = pick?.at ?? { x: 0, y: 0, anchor: "middle" as const };
@@ -228,7 +241,7 @@ function Arm({ node, link, live, taken, placement, center, coreRadius, index, no
           style={{ offsetPath: `path("${g.path}")`, animationDelay: `${(-i * 2.7) / live.length}s`, offsetDistance: `${Math.round(((i + 1) / (live.length + 1)) * 100)}%` } as CSSProperties}
         />
       ))}
-      {label && <text className="brain-arm-label" x={at.x} y={at.y} textAnchor={at.anchor} dominantBaseline="central" fill={accent}>{label}</text>}
+      {label && <text className={`brain-arm-label${full ? "" : ` is-last${last?.bad ? " is-bad" : ""}`}`} x={at.x} y={at.y} textAnchor={at.anchor} dominantBaseline="central" {...(full ? { fill: accent } : {})}>{label}</text>}
     </g>
   );
 }
@@ -337,6 +350,8 @@ export function BrainView({ model: fullModel, core, now, reducedMotion = false, 
   const [focus, setFocus] = useState("all");
   const [selected, setSelected] = useState<string | null>(null);
   const [legendOpen, setLegendOpen] = useState(false);
+  const legendBtn = useRef<HTMLSpanElement>(null);
+  useDismiss(legendOpen, legendBtn, () => setLegendOpen(false));
   // 3.2.1: agents that are off, not connected or out of quota step aside by default and come back with a job.
   const [showUnused, setShowUnusedState] = useState(() => { try { return localStorage.getItem("cortex.brain.hideUnused") === "0"; } catch { return false; } });
   const setShowUnused = (fn: (v: boolean) => boolean) => setShowUnusedState((v) => { const next = fn(v); try { localStorage.setItem("cortex.brain.hideUnused", next ? "0" : "1"); } catch { /* storage unavailable */ } return next; });
@@ -426,7 +441,9 @@ export function BrainView({ model: fullModel, core, now, reducedMotion = false, 
   const hasToday = model.nodes.some((n) => n.jobs.some((j) => j.startedAt >= dayStart.getTime()));
 
   // Arm labels claim their spot in draw order, so two arms never print over each other.
-  const labelsTaken: Rect[] = [];
+  // The core's own caption ("DELEGATING · OPUS") is there first.
+  const capFont = Math.max(12, 11 * layout.scale); const capHalf = `${core.status} · ${shortModelName(core.model)}`.length * capFont * 0.34 + 6;
+  const labelsTaken: Rect[] = [{ left: layout.center.x - capHalf, right: layout.center.x + capHalf, top: layout.center.y + layout.coreRadius + 10, bottom: layout.center.y + layout.coreRadius + 18 + capFont }];
   return (
     <section className="brain-view" aria-label="Brain View" data-testid="brain-view">
       <header className="brain-toolbar">
@@ -436,9 +453,19 @@ export function BrainView({ model: fullModel, core, now, reducedMotion = false, 
         </div>
         <div className="brain-controls">
           {compact && (
-            <button type="button" className="brain-legend-btn" aria-expanded={legendOpen} onClick={() => setLegendOpen((v) => !v)}>
+            <span ref={legendBtn} className="brain-legend-anchor"><button type="button" className="brain-legend-btn" aria-expanded={legendOpen} onClick={() => setLegendOpen((v) => !v)}>
               Legend
             </button>
+              {compact && legendOpen && (
+                <div className="brain-legend-popover" role="dialog" aria-label="Status legend">
+                  {legendItems().map(([key, label]) => <span key={key}><i className={`brain-legend-icon ${key}`} />{label}</span>)}
+                  <span><i className="brain-legend-icon read" />read</span>
+                  <span><i className="brain-legend-icon edit" />edit</span>
+                  <span><i className="brain-legend-icon ring" />fallback engines</span>
+                  <span><i className="brain-legend-icon ring" />workers</span>
+                </div>
+              )}
+            </span>
           )}
           {unused.length > 0 && (
             <button type="button" className="brain-legend-btn" aria-pressed={showUnused} onClick={() => setShowUnused((v) => !v)} title={unused.map((n) => `${n.label}: ${n.reason || n.statusLabel}`).join(" · ")}>
@@ -449,15 +476,6 @@ export function BrainView({ model: fullModel, core, now, reducedMotion = false, 
           <label>Focus <span className="dash-select-wrap"><select aria-label="Brain focus" value={focus} onChange={(e) => setFocus(e.target.value)}><option value="all">Cortex (all)</option>{model.nodes.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}</select><ChevronDown size={12} /></span></label>
         </div>
       </header>
-      {compact && legendOpen && (
-        <div className="brain-legend-popover" role="dialog" aria-label="Status legend">
-          {legendItems().map(([key, label]) => <span key={key}><i className={`brain-legend-icon ${key}`} />{label}</span>)}
-          <span><i className="brain-legend-icon read" />read</span>
-          <span><i className="brain-legend-icon edit" />edit</span>
-          <span><i className="brain-legend-icon ring" />fallback engines</span>
-          <span><i className="brain-legend-icon ring" />workers</span>
-        </div>
-      )}
       <div ref={canvasRef} className={`brain-canvas-wrap${reduced || !visible ? " is-static" : ""}${effectiveMode === "role" ? " is-role" : ""}`}>
         <svg ref={svgRef} className={`brain-svg${view.k !== 1 || view.x || view.y ? " is-zoomed" : ""}`} viewBox={`0 0 ${layout.width} ${layout.height}`}
           onPointerDown={(e) => { if (readOnly || (e.target as Element).closest(".brain-node, .brain-core, .brain-job, a, button, .brain-hover")) return; drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; (e.currentTarget as Element).setPointerCapture?.(e.pointerId); }}
@@ -487,7 +505,7 @@ export function BrainView({ model: fullModel, core, now, reducedMotion = false, 
             const obstacles = Object.values(layout.nodes).filter((other) => other.id !== n.id).map((other) => paddedRect(nodeRect(other, compact), 4 * layout.scale));
             // Availability already has the dashed/gray treatment; only focus mode
             // should fade an arm. Applying both made exhausted arms disappear.
-            return <Arm key={n.id} node={n} link={model.links.find((l) => l.worker === n.id)} live={jobs.filter((j) => j.worker === n.id && j.state === "running")} taken={labelsTaken} placement={p} center={layout.center} coreRadius={layout.coreRadius} index={p.index} now={now} dim={isDim(n.id)} obstacles={obstacles} compact={compact} />;
+            return <Arm key={n.id} node={n} link={model.links.find((l) => l.worker === n.id)} live={jobs.filter((j) => j.worker === n.id && j.state === "running")} last={lastJobLabels(jobs, n.id, now)} taken={labelsTaken} placement={p} center={layout.center} coreRadius={layout.coreRadius} index={p.index} now={now} dim={isDim(n.id)} obstacles={obstacles} compact={compact} />;
           })}
           {nodes.map((n) => {
             const p = layout.nodes[n.id];

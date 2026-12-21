@@ -854,7 +854,7 @@ async function start(migration = null) {
   // not create a permanent no-data condition.
   const snapshots = startSnapshots({
     collectors: [
-      claudeLogs(path.join(os.homedir(), '.claude', 'projects')),
+      claudeLogs(path.join(os.homedir(), '.claude', 'projects'), { cacheFile: path.join(app.getPath('userData'), 'claude-logs-cache.json') }),
       claudeUsage({}),
       antigravity(),
       freebuff(),

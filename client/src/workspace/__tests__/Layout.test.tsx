@@ -124,7 +124,7 @@ describe("mission-control layout", () => {
     const strip = screen.getByRole("list", { name: "Status" });
     const items = within(strip).getAllByRole("listitem");
     expect(items.map((i) => i.textContent)).toEqual([
-      "Cortex (Opus 5.5) · ready", "Claude Code · idle", "Antigravity · Gemini · idle", "Freebuff · idle", "Local LLM · off", "Codex · off", "Home Assistant · not-configured",
+      "Cortex (Opus) · ready", "Claude Code · idle", "Antigravity · Gemini · idle", "Freebuff · idle", "Local LLM · off", "Codex · off", "Home Assistant · not-configured",
     ]);
     expect(items[0]).toHaveAttribute("data-state", "idle");
     expect(items[1]).toHaveAttribute("data-state", "idle");

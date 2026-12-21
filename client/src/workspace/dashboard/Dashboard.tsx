@@ -1,33 +1,21 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import {
-  Activity, AlertTriangle, ArrowRightLeft, Brain, Briefcase, Check, ChevronDown, FileText, Gauge,
-  HardDrive, PanelRightOpen, Play, Puzzle, Plus, RefreshCw,
-  LogOut, Settings, ShieldCheck, Sparkles, Square, TerminalSquare, Users, Wrench, X, Zap,
-} from "lucide-react";
-import type { AllowedCommandsInfo, AttentionSnapshot, CliStatus, EngineInfo, ExitNotice, Job, OverlayApi, Project, TaskSnapshot, TaskSummary, TelemetrySnapshot, WorkerInfo } from "../api";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { AlertTriangle, Brain, Briefcase, ChevronDown, FileText, Gauge, PanelRightOpen, Play, Puzzle, Plus, RefreshCw, Settings, Square, TerminalSquare, Users, Wrench, X, Zap } from "lucide-react";
+import type { EngineInfo, ExitNotice, Job, OverlayApi, Project, TaskSnapshot, TelemetrySnapshot, WorkerInfo } from "../api";
 import type { CortexActivityInfo } from "../cortexActivity";
 import type { Snapshot } from "../../overlay/types";
-import type { Decision, DecisionRule, DecisionState, DelegateAttempt } from "../api";
+import type { DelegateAttempt } from "../api";
 import { BrainView } from "./BrainView";
 import { AttentionCentre } from "./AttentionCentre";
 import { InputCentre } from "./InputCentre";
-import { attentionItems, emptyAttentionSnapshot, localAttentionSnapshot } from "./attention";
+import { attentionItems } from "./attention";
 import { TasksJobsPanel } from "./TasksJobs";
 import { ProviderBadge } from "./icons";
-import { jobModel } from "./worker-model";
 import { RuntimeBar, RuntimeDetails } from "./runtime";
 import { ModelComparison, ResourceFlow } from "./reports";
-import {
-  agoShort, buildBrain, cortexSummary, elapsed, gauges, jobTitle, nativePath, parsePlan, planRows, recentActivity, userPlanSteps, recentItems, systemOverview,
-  tokenUsageToday,
-} from "./model";
+import { agoShort, buildBrain, cortexSummary, elapsed, gauges, jobTitle, nativePath, parsePlan, recentActivity, userPlanSteps, recentItems, systemOverview, tokenUsageToday } from "./model";
 import { JobComposer, type FreebuffReading } from "../JobComposer";
 import { TerminalVisibilityContext } from "../TerminalPane";
-import {
-  CONSOLE_MAX, CONSOLE_MIN, clampConsoleWidth, consoleStatusWord, isConsoleDrawer, maxConsoleHeight, readConsoleWidth,
-  readConsoleHeight, saveConsoleHeight, saveConsoleWidth,
-} from "./console";
-import tips from "./tips.json";
+import { CONSOLE_MAX, CONSOLE_MIN, consoleStatusWord, isConsoleDrawer, maxConsoleHeight, readBottomPinned, saveBottomPinned } from "./console";
 import { GAUGE_PREF_EVENT, orderGauges, readPinnedGauges } from "./gauge-prefs";
 import { providerMeta, type RecentEvent } from "./model";
 import { confirmEngine } from "../setupCheck";
@@ -37,10 +25,18 @@ import { SummaryView } from "./SummaryView";
 import { MemoryView } from "./MemoryView";
 import { SystemView } from "./SystemView";
 import { ChatView } from "./ChatView";
+import { COMPACT_AT_DEFAULT } from "./chat/ChatHeader";
 import { plain } from "./summary";
 import { addSample, forecastText, type Sample } from "./forecast";
 import { CommandPalette, type Command } from "./CommandPalette";
-import { activityGrid } from "./activity";
+import { Timeline } from "./Timeline";
+import { ActiveJobs, RecentActivity } from "./ConsoleJobs";
+import { SidebarRecent, TaskPulse } from "./SidebarParts";
+import { SessionPanels } from "./SessionPanels";
+import { GaugeRing, StatusPill } from "./parts";
+import { useAttention, useDecisions, useProjectState } from "./useDashboardData";
+import { useDismiss } from "./useDismiss";
+import { useConsoleSize } from "./useConsoleSize";
 import "./dashboard.css";
 import "./runtime.css";
 
@@ -62,154 +58,6 @@ const NAV: { id: string; label: string; icon: typeof Brain; panel?: PanelKind }[
 
 const hhmm = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const day = (d: Date) => `${d.toLocaleDateString([], { weekday: "short" })} ${d.getDate()} ${d.toLocaleDateString([], { month: "short" })}`;
-
-function GaugeRing({ g }: { g: ReturnType<typeof gauges>[number] }) {
-  const R = 18.5;
-  const C = 2 * Math.PI * R;
-  // Shown as percent used, the way Claude Code and Copilot report it.
-  const known = g.pctLeft !== null;
-  const used = known ? Math.round(100 - g.pctLeft!) : null;
-  const valueText = known ? `${used} percent used${g.age ? `, saved ${g.age}` : ""}${g.stale ? ", stale" : ""}` : "no data";
-  return (
-    <div className={`dash-gauge${known ? ` lvl-${g.level}` : " is-empty"}${g.stale ? " is-stale" : ""}`} role="meter" aria-label={`${g.label} quota`}
-      aria-valuemin={0} aria-valuemax={100} {...(known ? { "aria-valuenow": used! } : {})} aria-valuetext={valueText}
-      title={g.id === "claude-week" ? `Opus + Sonnet share this limit. ${g.hint}` : g.hint}>
-      <svg viewBox="0 0 44 44" aria-hidden="true">
-        <circle className="dash-gauge-track" cx="22" cy="22" r={R} />
-        {known && <circle className="dash-gauge-fill" cx="22" cy="22" r={R} strokeDasharray={C} strokeDashoffset={C * (1 - used! / 100)} transform="rotate(-90 22 22)" />}
-        <text x="22" y="23" textAnchor="middle" dominantBaseline="middle">{known ? `${used}%` : "—"}</text>
-      </svg>
-      <span className="dash-gauge-label">{g.label}</span>
-      <span className="dash-gauge-sub">{g.sub}</span>
-    </div>
-  );
-}
-
-function StatusPill({ value, tone, title }: { value: string; tone?: string; title?: string }) {
-  return <span className={`dash-status-pill ${tone ?? value.toLowerCase()}`} title={title || value}>{value}</span>;
-}
-
-const TIMELINE_WINDOWS = [{ id: "2h", ms: 2 * 3_600_000 }, { id: "8h", ms: 8 * 3_600_000 }, { id: "24h", ms: 24 * 3_600_000 }] as const;
-
-/** Swimlanes: one lane per worker, each job a bar on a shared time axis, a now-line on the right. */
-function Timeline({ jobs, workers, now, onOpenJob }: { jobs: Job[]; workers: WorkerInfo[]; now: number; onOpenJob: (id: string) => void }) {
-  const [win, setWin] = useState<(typeof TIMELINE_WINDOWS)[number]["id"]>("8h");
-  const span = TIMELINE_WINDOWS.find((w) => w.id === win)!.ms;
-  const start = now - span;
-  const list = jobs.filter((j) => (j.endedAt ?? now) >= start);
-  const lanes = [...new Set(list.map((j) => j.worker))].map((worker) => ({ worker, jobs: list.filter((j) => j.worker === worker) }))
-    .sort((a, b) => b.jobs.length - a.jobs.length);
-  const pct = (t: number) => Math.max(0, Math.min(100, ((t - start) / span) * 100));
-  const ticks = Array.from({ length: 5 }, (_, i) => start + (span * i) / 4);
-  return (
-    <section className="dash-panel dash-timeline" aria-label="Job timeline">
-      <header className="dash-panel-head">
-        <div><h2>Timeline</h2></div>
-        <div className="dash-range" role="group" aria-label="Timeline window">
-          {TIMELINE_WINDOWS.map((w) => <button type="button" key={w.id} className={`dash-range-btn${win === w.id ? " is-active" : ""}`} aria-pressed={win === w.id} onClick={() => setWin(w.id)}>Last {w.id}</button>)}
-        </div>
-      </header>
-      {!lanes.length ? <div className="dash-empty"><Activity size={28} /><strong>No jobs in this window</strong><span>Choose a wider window. Times come from the job registry.</span></div> : (
-        <div className="dash-gantt">
-          <div className="dash-gantt-axis" aria-hidden="true"><span />{ticks.map((t) => <time key={t} style={{ left: `${pct(t)}%` }}>{new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>)}</div>
-          {lanes.map((lane) => (
-            <div className="dash-gantt-row" key={lane.worker}>
-              <span className="dash-gantt-label truncate"><ProviderBadge id={lane.worker} size={14} /> {workers.find((w) => w.id === lane.worker)?.label ?? lane.worker} <small>{lane.jobs.length}</small></span>
-              <span className="dash-gantt-track">
-                {lane.jobs.map((j) => {
-                  const left = pct(j.startedAt);
-                  const width = Math.max(0.6, pct(j.endedAt ?? now) - left);
-                  return <button type="button" key={j.id} className={`dash-gantt-bar ${j.state}`} style={{ left: `${left}%`, width: `${width}%` }} onClick={() => onOpenJob(j.id)}
-                    aria-label={`${j.state} job: ${String(j.task || "").replace(/\s+/g, " ").slice(0, 80)}`} title={`${jobModel(j) ?? j.worker} · ${j.state}\n${String(j.task || "").replace(/\s+/g, " ").slice(0, 160)}`} />;
-                })}
-                <i className="dash-gantt-now" style={{ left: "100%" }} aria-hidden="true" />
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-      <p className="dash-muted dash-gantt-note">Bars use recorded start and end times; running jobs extend to now. Click a bar to open the job.</p>
-      <ActivityHeatmap jobs={jobs} now={now} />
-    </section>
-  );
-}
-
-/** When work happens: jobs started per hour over the last 7 days, darker cells for more jobs (29 Nov). */
-function ActivityHeatmap({ jobs, now }: { jobs: Job[]; now: number }) {
-  const rows = activityGrid(jobs, now);
-  const max = Math.max(1, ...rows.flatMap((r) => r.counts));
-  const total = rows.reduce((a, r) => a + r.counts.reduce((b, c) => b + c, 0), 0);
-  return (
-    <div className="dash-heat" aria-label={`Jobs started per hour, last 7 days: ${total} in total`}>
-      <div className="dash-heat-title">Activity · last 7 days <small>{total} job{total === 1 ? "" : "s"}</small></div>
-      <div className="dash-heat-grid" role="table">
-        {rows.map((r) => {
-          const label = new Date(r.day).toLocaleDateString([], { weekday: "short" });
-          return (
-            <div className="dash-heat-row" role="row" key={r.day}>
-              <span className="dash-heat-day" role="rowheader">{label}</span>
-              {r.counts.map((n, h) => (
-                <span key={h} role="cell" className="dash-heat-cell" title={`${label} ${String(h).padStart(2, "0")}:00 · ${n} job${n === 1 ? "" : "s"}`}
-                  style={n ? { opacity: 0.25 + 0.75 * (n / max) } : undefined} data-n={n} />
-              ))}
-            </div>
-          );
-        })}
-        <div className="dash-heat-row dash-heat-hours" aria-hidden="true"><span />{Array.from({ length: 24 }, (_, h) => <span key={h}>{h % 6 === 0 ? h : ""}</span>)}</div>
-      </div>
-    </div>
-  );
-}
-
-function ActiveJobs({ jobs, workers, now, onOpenJob }: { jobs: Job[]; workers: WorkerInfo[]; now: number; onOpenJob: (id: string) => void }) {
-  const activeJobs = jobs.filter((j) => j.state === "running" || j.state === "queued").sort((a, b) => b.startedAt - a.startedAt);
-  if (!activeJobs.length) return <div className="dash-console-empty"><Briefcase size={26} /><strong>No active jobs</strong><span>Running and queued jobs from the registry appear here.</span></div>;
-  return <div className="dash-console-list" aria-label="Active jobs">{activeJobs.map((j) => (
-    <button type="button" key={j.id} className="dash-job-card" onClick={() => onOpenJob(j.id)} title={j.task}>
-      <div className="dash-job-card-top"><strong className="truncate" title={j.task}>{j.task.replace(/\s+/g, " ").slice(0, 80)}</strong><StatusPill value={j.state} /></div>
-      <div className="dash-job-card-meta"><span>{workers.find((w) => w.id === j.worker)?.label ?? j.worker}</span><span>{elapsed(now - j.startedAt)}</span>{j.model && <span className="truncate">{j.model}</span>}</div>
-      <span className={`dash-progress${j.state === "running" ? " is-running" : ""}`} title="Job progress is not exposed by the runner; indeterminate bar"><span /></span>
-    </button>
-  ))}</div>;
-}
-
-function RecentActivity({ activity, now, onOpenJob }: { activity: ReturnType<typeof recentActivity>; now: number; onOpenJob: (id: string) => void }) {
-  if (!activity.length) return <div className="dash-console-empty"><Activity size={26} /><strong>No recent activity</strong><span>No event in this session.</span></div>;
-  return <ul className="dash-activity dash-console-activity">{activity.map((a) => <li key={a.id}><i className={`dash-dot ${a.state}`} /><button type="button" onClick={() => onOpenJob(a.id)} title={a.detail}><span className="dash-activity-text"><span className="truncate">{a.text}</span><small className="truncate">{a.detail}</small></span><time>{agoShort(now - a.at)}</time></button></li>)}</ul>;
-}
-
-function TaskPulse({ summary, onOpen }: { summary: TaskSummary | null | undefined; onOpen: () => void }) {
-  if (!summary || summary.total === 0) return null;
-  return (
-    <section className="dash-task-pulse" aria-label="Task summary">
-      <header><span className="dash-eyebrow">Tasks</span><button type="button" className="dash-task-pulse-open" onClick={onOpen}>Open</button></header>
-      <div className="dash-task-pulse-grid">
-        <button type="button" onClick={onOpen} title={`${summary.running} task${summary.running === 1 ? "" : "s"} running`}><strong>{summary.running}</strong><span>running</span></button>
-        <button type="button" onClick={onOpen} title={`${summary.blocked} blocked task${summary.blocked === 1 ? "" : "s"}`}><strong>{summary.blocked}</strong><span>blocked</span></button>
-        <button type="button" onClick={onOpen} title={`${summary.awaiting_review} task${summary.awaiting_review === 1 ? "" : "s"} awaiting review`} className={summary.awaiting_review ? "is-review" : ""}><strong>{summary.awaiting_review}</strong><span>to review</span></button>
-      </div>
-    </section>
-  );
-}
-
-function SidebarRecent({ items, now, onOpenJob }: { items: ReturnType<typeof recentItems>; now: number; onOpenJob: (id: string) => void }) {
-  return (
-    <section className="dash-recent" aria-label="Recent activity">
-      <header><span className="dash-eyebrow">Recent</span><span className="dash-recent-count">{items.length}</span></header>
-      {items.length === 0 ? <p className="dash-muted" title="Jobs, routes and engine changes show here when they end.">Nothing finished yet.</p> : (
-        <ul className="dash-recent-list">
-          {items.map((item) => {
-            const Icon = item.state === "done" ? Check : item.state === "error" || item.state === "timeout" || item.state === "rejected" ? AlertTriangle : item.state === "cancelled" ? X : item.type === "engine" ? ArrowRightLeft : LogOut;
-            const body = <><ProviderBadge id={item.worker ?? "local"} size={14} /><Icon size={11} className={`dash-recent-icon ${item.state ?? item.type}`} /><span className="truncate">{item.title}</span><time>{agoShort(now - item.at)}</time></>;
-            return <li key={item.id} title={item.error || item.detail || item.title}>{item.jobId
-              ? <button type="button" onClick={() => onOpenJob(item.jobId!)}>{body}</button>
-              : <span className="dash-recent-static">{body}</span>}</li>;
-          })}
-        </ul>
-      )}
-    </section>
-  );
-}
 
 export interface DashboardProps {
   api: OverlayApi;
@@ -259,6 +107,8 @@ export function Dashboard({
   workers, jobs, tasks = null, onTasksRefresh, initialPanel = null, initialJobsTab = "tasks", initialTaskId = null,
   telemetry = null, initialRuntimeOpen = false, inputOpenSignal = 0, delegates = [], snaps, eng, cortex, freebuff, now, panels, onOpenJob, onOpenWorkerJobs, onSettings, error = null, reducedMotion = false, exitNotice = null, onExitDismiss, initialAttentionOpen = false,
 }: DashboardProps) {
+  const active = projects.find((p) => p.id === activeId);
+  const projectPath = nativePath(active?.path ?? "");
   const [drawer, setDrawer] = useState<Drawer>(initialPanel);
   // 19 Dec: keep the last drawer on screen for its closing slide; it unmounts when the slide ends.
   const [shownDrawer, setShownDrawer] = useState<Drawer>(initialPanel);
@@ -269,34 +119,13 @@ export function Dashboard({
     const t = setTimeout(() => setShownDrawer(null), 180);
     return () => clearTimeout(t);
   }, [drawer]);
-  const [decisions, setDecisions] = useState<Decision[]>([]);
-  const [recentDecisions, setRecentDecisions] = useState<Decision[]>([]);
-  const [rules, setRules] = useState<DecisionRule[]>([]);
-  const [userName, setUserName] = useState("");
-  // Subscription or API billing for the Claude engine (Settings, Providers); re-read when the drawer changes.
-  const [billing, setBilling] = useState<"" | "API key" | "gateway">("");
-  const [codexBilling, setCodexBilling] = useState(false);
-  useEffect(() => { void api.profileGet?.().then((p) => { if (p && !("error" in p)) setUserName(p.userName || ""); }).catch(() => {}); }, [api]);
-  useEffect(() => {
-    void api.cortexKeyStatus?.().then((k) => { setBilling(k && !("error" in k) && k.configured ? (k.baseUrl ? "gateway" : "API key") : ""); }).catch(() => {});
-    void api.openaiKeyStatus?.().then((k) => { setCodexBilling(!!(k && !("error" in k) && k.configured)); }).catch(() => {});
-  }, [api, drawer]);
-  useEffect(() => { void api.decisionRules?.().then((x) => setRules(Array.isArray(x) ? x : [])).catch(() => {}); }, [api, activeId]);
-  useEffect(() => {
-    const take = (s: DecisionState | null) => { if (s && Array.isArray(s.open)) { setDecisions(s.open); setRecentDecisions(Array.isArray(s.recent) ? s.recent : []); } };
-    const off = api.on?.("decisions:update", take);
-    void api.decisionsList?.().then(take).catch(() => { /* panel stays empty */ });
-    return () => { off?.(); };
-  }, [api, activeId]); // decisions live in the project folder: re-read when it changes
+  const { userName, billing, codexBilling, decisions, recentDecisions, rules, setRules } = useDecisions(api, activeId, drawer);
+  const { planText, planLoadedAt, cli, run, setRun, allowed } = useProjectState(api, activeId, projectPath);
   const [jobsTab, setJobsTab] = useState<"tasks" | "jobs">(initialJobsTab);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(initialTaskId);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
-  const [planText, setPlanText] = useState<string | null>(null);
-  const [planLoadedAt, setPlanLoadedAt] = useState<number | null>(null);
   const [planOpen, setPlanOpen] = useState(false);
   const [centerTab, setCenterTab] = useState<"brain" | "summary" | "memory" | "system" | "timeline" | "flow" | "models">("brain");
-  const [cli, setCli] = useState<CliStatus[]>([]);
-  const [run, setRun] = useState<{ goal: string; startedAt: number; deadline: number; remainingMs: number } | null>(null);
   const [clock, setClock] = useState(() => new Date());
   const [startWorker, setStartWorker] = useState<string | undefined>();
   const [runAction, setRunAction] = useState(false);
@@ -304,33 +133,29 @@ export function Dashboard({
   const [usageBusy, setUsageBusy] = useState(false);
   const [usageCooldownUntil, setUsageCooldownUntil] = useState(0);
   const [actionNote, setActionNote] = useState<string | null>(null);
-  const [bottomOpen, setBottomOpen] = useState(() => (typeof window === "undefined" ? true : window.innerHeight > 900 && !isConsoleDrawer(window.innerWidth)));
+  const [bottomOpen, setBottomOpen] = useState(() => typeof window !== "undefined" && window.innerHeight > 900 && !isConsoleDrawer(window.innerWidth) && readBottomPinned());
+  const toggleBottom = () => { saveBottomPinned(!bottomOpen); setBottomOpen(!bottomOpen); };
   const [consolePanel, setConsolePanel] = useState<ConsolePanel>("chat"); // 3.1.2: the formatted Cortex chat is the main console tab; the raw CLI sits beside it
   const [consoleFocus, setConsoleFocus] = useState(false);
   const [chatPing, setChatPing] = useState(0);
   const [statusOpen, setStatusOpen] = useState(false);
   const [runtimeOpen, setRuntimeOpen] = useState(initialRuntimeOpen);
-  const [allowed, setAllowed] = useState<AllowedCommandsInfo | null>(null);
-  const [remoteAttention, setRemoteAttention] = useState<AttentionSnapshot>(emptyAttentionSnapshot);
   const [resendBusy, setResendBusy] = useState(false);
   const [wakeResendBusy, setWakeResendBusy] = useState(false);
   const [gaugeOpen, setGaugeOpen] = useState(false);
+  const gaugeMore = useRef<HTMLDivElement>(null);
+  useDismiss(gaugeOpen, gaugeMore, () => setGaugeOpen(false));
   const [gaugeCapacity, setGaugeCapacity] = useState(9);
   const [pinnedGauges, setPinnedGauges] = useState<string[]>(() => readPinnedGauges());
   const [recentEvents, setRecentEvents] = useState<RecentEvent[]>([]);
   const runtimeDisk = telemetry?.system.disk.freeBytes !== null && telemetry?.system.disk.freeBytes !== undefined ? (telemetry.system.disk.freeBytes / 1024 ** 3).toFixed(1) + " GB free" : null;
   const [projectOpen, setProjectOpen] = useState(false);
-  const [consoleWidth, setConsoleWidth] = useState(() => (typeof window === "undefined" ? 400 : readConsoleWidth(window.innerWidth)));
-  const [consoleHeight, setConsoleHeight] = useState(() => (typeof window === "undefined" ? 400 : readConsoleHeight(window.innerHeight)));
-  const [drawerMode, setDrawerMode] = useState(() => (typeof window === "undefined" ? false : isConsoleDrawer(window.innerWidth)));
+  const { consoleWidth, consoleHeight, drawerMode, startResize, resizeKey } = useConsoleSize(consoleFocus);
   const shellRef = useRef<HTMLElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   const projectRef = useRef<HTMLDivElement>(null);
   const gaugeRef = useRef<HTMLDivElement>(null);
-  const splitterCleanup = useRef<(() => void) | null>(null);
 
-  const active = projects.find((p) => p.id === activeId);
-  const projectPath = nativePath(active?.path ?? "");
   const workerName = (id: string) => workers.find((w) => w.id === id)?.label ?? id;
   const plan = useMemo(() => parsePlan(planText), [planText]);
   const planForUser = useMemo(() => userPlanSteps(planText, userName, recentDecisions.map((d) => d.id)), [planText, userName, recentDecisions]);
@@ -350,14 +175,8 @@ export function Dashboard({
   const hiddenGauges = orderedGauges.slice(visibleGauges.length);
   const summary = useMemo(() => cortexSummary({ eng, cortex, jobs, plan, snaps }), [eng, cortex, jobs, plan, snaps]);
   const taskList = tasks?.tasks ?? null;
-  const attention = useMemo(() => attentionItems({ gauges: reading, nodes: model.core ? [model.core, ...model.nodes] : model.nodes, jobs, snaps, allowed, workers, exitNotice, tasks: taskList, cliUpdate: eng.cliUpdate ?? null, now }), [reading, model.core, model.nodes, jobs, snaps, allowed, workers, exitNotice, taskList, eng.cliUpdate, now]);
-  const attentionKey = useMemo(() => attention.map((item) => `${item.id}|${item.fingerprint}`).join("\n"), [attention]);
-  const localAttention = useMemo(() => localAttentionSnapshot(attention), [attention]);
-  const attentionSnapshot = typeof api.attentionSync === "function" ? remoteAttention : localAttention;
-  const acceptAttention = (next: AttentionSnapshot | null) => {
-    if (!next) return;
-    setRemoteAttention((previous) => (next.revision >= previous.revision ? next : previous));
-  };
+  const attention = useMemo(() => attentionItems({ gauges: reading, nodes: model.core ? [model.core, ...model.nodes] : model.nodes, jobs, snaps, allowed, workers, exitNotice, tasks: taskList, cliUpdate: eng.cliUpdate ?? null, cli, now }), [reading, model.core, model.nodes, jobs, snaps, allowed, workers, exitNotice, taskList, eng.cliUpdate, cli, now]);
+  const { attentionSnapshot, acknowledgeAttention, acknowledgeAllAttention, reactivateAttention } = useAttention(api, attention);
   const system = useMemo(() => systemOverview(jobs, now), [jobs, now]);
   // With nothing recorded today, show the last day that has usage instead of an empty panel.
   const tokensToday = useMemo(() => tokenUsageToday(jobs, now), [jobs, now]);
@@ -366,11 +185,14 @@ export function Dashboard({
   const tokenDay = tokensToday.length || !lastUsageAt ? "Today" : new Date(lastUsageAt).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
   const activity = useMemo(() => recentActivity(jobs, (id) => workers.find((w) => w.id === id)?.label ?? id), [jobs, workers]);
   const sidebarRecent = useMemo(() => recentItems(jobs, recentEvents, 10, delegates), [jobs, recentEvents, delegates]);
-  const maxToken = Math.max(1, ...tokens.map((t) => t.total));
   const activeJobs = jobs.filter((j) => j.state === "running" || j.state === "queued").sort((a, b) => b.startedAt - a.startedAt);
   const tokenTotal = tokens.reduce((n, t) => n + t.total, 0);
-  const hasTokenUsage = tokens.length > 0;
-  const tip = tips.tips[(Math.floor(now / 60_000) % tips.tips.length)]!;
+  const bottomExtras = bottomOpen ? [] : [
+    ...(runtimeDisk ? [{ label: "Disk", value: runtimeDisk }] : []),
+    ...(system.errorsToday ? [{ label: "Job errors", value: String(system.errorsToday), warn: true }] : []),
+    ...(tokensToday.length ? [{ label: "Tokens", value: new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(tokenTotal) }] : []),
+    ...(plan && plan.total > 0 ? [{ label: "Plan", value: `${plan.done}/${plan.total}` }] : []),
+  ];
   const usageDisabled = usageBusy || usageCooldownUntil > Date.now();
   const status = eng.startup === "initialising" ? "INITIALISING" : eng.startup === "uncertain" ? "UNCERTAIN" : eng.startup === "starting" || eng.startup === "retrying" ? "SWITCHING" : eng.startup === "blocked" ? "BLOCKED" : eng.startup === "error" ? "ERROR" : consoleStatusWord(cortex.label, cortex.state);
   const statusTitle = eng.startup === "initialising" ? "Initialising Cortex" : eng.startup === "uncertain" ? (eng.startupDetail || "handshake submission uncertain") : (status === "ERROR" || status === "BLOCKED") && eng.startupDetail
@@ -441,49 +263,7 @@ export function Dashboard({
   }, [usageCooldownUntil]);
 
   useEffect(() => {
-    let live = true;
-    const accept = (next: AttentionSnapshot | null) => {
-      if (!live || !next) return;
-      setRemoteAttention((previous) => (next.revision >= previous.revision ? next : previous));
-    };
-    const off = api.on?.("attention:update", accept);
-    if (typeof api.attentionGet === "function") {
-      void api.attentionGet().then(accept).catch(() => { /* the next sync retries */ });
-    }
-    return () => { live = false; off?.(); };
-  }, [api]);
-
-  useEffect(() => {
-    if (typeof api.attentionSync !== "function") return;
-    let live = true;
-    void api.attentionSync(attention)
-      .then((next) => { if (live && next) setRemoteAttention((previous) => (next.revision >= previous.revision ? next : previous)); })
-      .catch(() => { /* the next lifecycle change retries */ });
-    return () => { live = false; };
-  }, [api, attentionKey]);
-
-  useEffect(() => {
-    if (!projectPath) return;
-    let live = true;
-    setAllowed(null);
-    const read = () => void Promise.resolve(api.allowedGet?.()).then((r) => {
-      if (live && r && "entries" in r) setAllowed(r as AllowedCommandsInfo);
-    }).catch(() => { /* Settings still reports the file error */ });
-    read();
-    // 3.1.6: re-read so an edit outside Settings shows in Attention within a minute.
-    const timer = window.setInterval(read, 60_000);
-    return () => { live = false; window.clearInterval(timer); };
-  }, [api, projectPath]);
-
-  useEffect(() => {
     const onResize = () => { if (window.innerHeight <= 900 || isConsoleDrawer(window.innerWidth)) setBottomOpen(false); };
-    onResize();
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-
-  useEffect(() => {
-    const onResize = () => setDrawerMode(isConsoleDrawer(window.innerWidth));
     onResize();
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -492,19 +272,9 @@ export function Dashboard({
   // A worker terminal opened elsewhere comes to the front; the Cortex CLI does not replace the chat.
   useEffect(() => { if (activeTerminalId && activeTerminalId !== primaryTerminal?.id) setConsolePanel("terminal"); }, [activeTerminalId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    if (!statusOpen) return;
-    const close = (e: MouseEvent) => { if (!statusRef.current?.contains(e.target as Node)) setStatusOpen(false); };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [statusOpen]);
+  useDismiss(statusOpen, statusRef, () => setStatusOpen(false));
 
-  useEffect(() => {
-    if (!projectOpen) return;
-    const close = (e: MouseEvent) => { if (!projectRef.current?.contains(e.target as Node)) setProjectOpen(false); };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [projectOpen]);
+  useDismiss(projectOpen, projectRef, () => setProjectOpen(false));
 
   useEffect(() => {
     if (!onConsoleView) return;
@@ -542,43 +312,6 @@ export function Dashboard({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [activeTerminal?.id, primaryTerminal?.id, onUnreadClear]);
-
-  useEffect(() => () => splitterCleanup.current?.(), []);
-
-  useEffect(() => {
-    let live = true;
-    const load = async () => {
-      try {
-        const r = await api.planRead();
-        if (!live) return;
-        setPlanText(typeof r === "string" ? r : null);
-        setPlanLoadedAt(Date.now());
-      } catch { /* keep previous plan */ }
-    };
-    void load();
-    const t = setInterval(() => void load(), 20_000);
-    return () => { live = false; clearInterval(t); };
-  }, [api, activeId]);
-
-  useEffect(() => {
-    let live = true;
-    const load = async () => {
-      try { const r = await api.cliStatus(); if (live && Array.isArray(r)) setCli(r); } catch { /* version stays — */ }
-    };
-    void load();
-    const t = setInterval(() => void load(), 60_000);
-    return () => { live = false; clearInterval(t); };
-  }, [api]);
-
-  useEffect(() => {
-    let live = true;
-    const load = async () => {
-      try { const r = await api.runStatus(); if (live) setRun(r && !("error" in r) ? r : null); } catch { /* no run */ }
-    };
-    void load();
-    const t = setInterval(() => void load(), 5_000);
-    return () => { live = false; clearInterval(t); };
-  }, [api]);
 
   useEffect(() => {
     const t = setInterval(() => setClock(new Date()), 30_000);
@@ -625,57 +358,7 @@ export function Dashboard({
     if (action.target === "connector") { onSettings("cortex"); return; }
     if (action.target === "exit") { void (api.debugOpenExitLog ?? api.debugOpenFile)?.(); }
   };
-  const acknowledgeAttention = (item: ReturnType<typeof attentionItems>[number]) => {
-    if (typeof api.attentionAck !== "function") return;
-    void api.attentionAck({ id: item.id, fingerprint: item.fingerprint }).then(acceptAttention).catch(() => { /* keep the current snapshot */ });
-  };
-  const acknowledgeAllAttention = (items: ReturnType<typeof attentionItems>) => {
-    if (typeof api.attentionAckAll !== "function") return;
-    void api.attentionAckAll(items.map((item) => ({ id: item.id, fingerprint: item.fingerprint }))).then(acceptAttention).catch(() => { /* keep the current snapshot */ });
-  };
-  const reactivateAttention = () => {
-    if (typeof api.attentionReactivate !== "function") return;
-    void api.attentionReactivate().then(acceptAttention).catch(() => { /* keep the current snapshot */ });
-  };
   const failure = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
-  const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (consoleFocus) return;
-    e.preventDefault();
-    const startX = e.clientX;
-    const startY = e.clientY;
-    let width = consoleWidth;
-    let height = consoleHeight;
-    const move = (ev: PointerEvent) => {
-      if (drawerMode) {
-        height = Math.max(240, Math.min(maxConsoleHeight(window.innerHeight), consoleHeight + startY - ev.clientY));
-        setConsoleHeight(height);
-      } else {
-        width = clampConsoleWidth(consoleWidth + startX - ev.clientX);
-        setConsoleWidth(width);
-      }
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      splitterCleanup.current = null;
-      if (drawerMode) saveConsoleHeight(height); else saveConsoleWidth(width);
-    };
-    splitterCleanup.current = up;
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  };
-  const resizeKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (consoleFocus) return;
-    const step = e.shiftKey ? 40 : 16;
-    if (!drawerMode && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-      e.preventDefault();
-      const next = clampConsoleWidth(consoleWidth + (e.key === "ArrowLeft" ? step : -step));
-      setConsoleWidth(next); saveConsoleWidth(next);
-    } else if (drawerMode && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-      e.preventDefault();
-      setConsoleHeight((h) => { const next = Math.max(240, Math.min(Math.round(window.innerHeight * 0.7), h + (e.key === "ArrowUp" ? step : -step))); saveConsoleHeight(next); return next; });
-    }
-  };
   const startAutopilot = async () => {
     if (runAction) return;
     if (run) { setActionNote("A run is already in progress."); return; }
@@ -794,7 +477,7 @@ export function Dashboard({
         <div ref={gaugeRef} className="dash-gauges" role="group" aria-label="Provider quota summary" style={{ gridTemplateColumns: `repeat(${visibleGauges.length + (hiddenGauges.length ? 1 : 0)}, minmax(76px, 1fr))` }}>
           {visibleGauges.map((g) => <GaugeRing key={g.id} g={g} />)}
           {hiddenGauges.length > 0 && (
-            <div className="dash-gauge-more-wrap">
+            <div className="dash-gauge-more-wrap" ref={gaugeMore}>
               <button type="button" className="dash-gauge-more" aria-label={`${hiddenGauges.length} more quota readings`} aria-expanded={gaugeOpen} onClick={() => setGaugeOpen((v) => !v)}>+{hiddenGauges.length}</button>
               {gaugeOpen && <div className="dash-gauge-pop" role="dialog" aria-label="More quota readings">
                 {hiddenGauges.map((g) => <div key={g.id}><span>{g.label}</span><strong>{g.pctLeft === null ? "—" : `${Math.round(100 - g.pctLeft)}% used`}</strong></div>)}
@@ -842,7 +525,7 @@ export function Dashboard({
             {nav.map((item) => {
               const Icon = item.icon;
               const isActive = item.id === "brain" && centerTab === "brain" && !drawer;
-              const badge = item.id === "jobs" ? taskBadge || activeJobs.length : 0;
+              const badge = item.id === "jobs" ? taskBadge : 0;
               return <button key={item.id} type="button" className={`dash-nav-item${isActive ? " is-active" : ""}`} onClick={item.action} aria-current={isActive ? "page" : undefined} title={item.id === "jobs" ? "Task-level outcomes and execution-level jobs" : undefined}><Icon size={16} /><span>{item.label}</span>{badge > 0 && <span className="dash-badge" title={item.id === "jobs" ? `${tasks?.summary.awaiting_review ?? 0} awaiting review` : undefined}>{badge}</span>}</button>;
             })}
           </nav>
@@ -906,7 +589,6 @@ export function Dashboard({
               <ProviderBadge id={eng.engine} size={26} />
               <span className="dash-console-engine"><strong>{providerMeta(eng.engine).label}</strong><span className="truncate">{summary.model}</span></span>
               <StatusPill value={status} title={statusTitle} tone={status === "READY" ? "ready" : status === "DELEGATING" ? "delegating" : status === "BLOCKED" || status === "UNCERTAIN" ? "blocked" : "switching"} />
-              <span className="dash-console-count" title={`${summary.active} active jobs`}>{summary.active}</span>
               <i className={`dash-ha-dot ${summary.ha === "connected" ? "is-on" : ""}`} title={`Home Assistant ${summary.ha === "not-configured" ? "not configured" : summary.ha}`} />
               <ChevronDown size={13} className={`dash-console-chevron${statusOpen ? " is-open" : ""}`} />
             </button>
@@ -915,7 +597,7 @@ export function Dashboard({
                 <span>Cortex {eng.opusMeter.calls} calls · {(eng.opusMeter.cacheRead / 1e6).toFixed(1)}M read{eng.contextTokens ? ` · ${Math.round(eng.contextTokens / 1000)}k context` : ""}{(billing && String(eng.engine).startsWith("claude")) || (codexBilling && eng.engine === "codex") ? <span title="A key is saved in Settings, Providers. Claude Code and Codex may still use your subscription login if they were told not to use the key; the key is billed per token only when they use it.">{` · ${billing && String(eng.engine).startsWith("claude") ? billing : "API key"} saved`}</span> : null}</span>
               </div>
             )}
-            {(eng.contextTokens ?? 0) >= (eng.compactAt ?? 150000) && eng.compact === false && (
+            {(eng.contextTokens ?? 0) >= (eng.compactAt ?? COMPACT_AT_DEFAULT) && eng.compact === false && (
               <div className="dash-wake-waiting" role="status" title="Every Cortex turn carries this context. Type /compact in Cortex when no jobs are running.">
                 <span>Context {Math.round((eng.contextTokens ?? 0) / 1000)}k: /compact when idle</span>
               </div>
@@ -983,7 +665,8 @@ export function Dashboard({
                 </div>
               ))}
             </div>
-            {consolePanel === "chat" && <div className="dash-console-panel is-chat" role="tabpanel" aria-label="Cortex chat"><ChatView api={api} active userName={userName} busy={!!cortex.working} engine={eng.engine} paneId={primaryTerminal?.id ?? null} onSent={() => setChatPing((n) => n + 1)} onTerminal={() => selectTerminal(primaryTerminal?.id ?? "")} jobs={jobs} decisions={decisions} onOpenJob={openJob} onAnswer={(id, optionId) => api.decisionAnswer?.(id, { optionId })} tokens={eng.contextTokens} compactAt={eng.compactAt} onOpenSummary={() => setCenterTab("summary")} projectRoot={projectPath || null} /></div>}
+            {/* Stays mounted behind the other tabs, so a draft and queued messages survive a look at the CLI. */}
+            {<div className="dash-console-panel is-chat" role="tabpanel" aria-label="Cortex chat" hidden={consolePanel !== "chat"}><ChatView api={api} workerName={workerName} active={consolePanel === "chat"} userName={userName} busy={!!cortex.working} engine={eng.engine} paneId={primaryTerminal?.id ?? null} onSent={() => setChatPing((n) => n + 1)} onTerminal={() => selectTerminal(primaryTerminal?.id ?? "")} jobs={jobs} decisions={decisions} onOpenJob={openJob} onAnswer={(id, optionId) => api.decisionAnswer?.(id, { optionId })} tokens={eng.contextTokens} compactAt={eng.compactAt} onOpenSummary={() => setCenterTab("summary")} projectRoot={projectPath || null} /></div>}
             {consolePanel === "jobs" && <div className="dash-console-panel" role="tabpanel" aria-label="Active Jobs"><ActiveJobs jobs={jobs} workers={workers} now={now} onOpenJob={openJob} /></div>}
             {consolePanel === "activity" && <div className="dash-console-panel" role="tabpanel" aria-label="Recent Activity"><RecentActivity activity={activity} now={now} onOpenJob={openJob} /></div>}
           </div>
@@ -991,39 +674,9 @@ export function Dashboard({
       </div>
 
       <footer className={`dash-bottom ${bottomOpen ? "is-open" : "is-collapsed"}`}>
-        <RuntimeBar telemetry={telemetry} activeJobs={activeJobs.length} open={runtimeOpen} onOpen={() => setRuntimeOpen(true)} bottomOpen={bottomOpen} onToggleBottom={() => setBottomOpen((v) => !v)} />
-        {bottomOpen && <div className="dash-bottom-grid">
-        <section className="dash-card dash-sys" aria-label="Runtime overview">
-          {/* 19 Dec: CPU, RAM, GPU and VRAM already sit in the status bar above; this card keeps what it does not show. */}
-          <header className="dash-panel-head"><div><h2>Health</h2></div><ShieldCheck size={15} /></header>
-          <div className="dash-sys-grid">
-            <div title={telemetry?.system.disk.reason || "Project drive free space"}><HardDrive size={14} /><span>Disk</span><strong>{runtimeDisk ?? "Unavailable"}</strong></div>
-            <div title="Jobs ending in error or timeout today"><AlertTriangle size={14} /><span>Job errors</span><strong className={system.errorsToday ? "dash-warn-text" : ""}>{system.errorsToday}</strong></div>
-          </div>
-        </section>
-
-        <section className="dash-card dash-tokens" aria-label="Token usage today">
-          <header className="dash-panel-head"><div><span className="dash-eyebrow">From finished jobs</span><h2>{tokenDay === "Today" ? "Token Usage Today" : `Token Usage · ${tokenDay}`}</h2></div><span className="dash-muted">{hasTokenUsage ? `${tokenTotal.toLocaleString()} tokens` : "—"}</span></header>
-          {tokens.length === 0 ? <p className="dash-muted" title="No job.usage token counts were recorded today">Counts appear here after the first finished job today.</p> : <div className="dash-token-bars">{tokens.map((t) => <div key={t.worker} className="dash-token-row"><span>{workerName(t.worker)}</span><span className="dash-token-track"><span style={{ width: `${(t.total / maxToken) * 100}%` }} /></span><strong>{t.total.toLocaleString()}</strong></div>)}</div>}
-        </section>
-
-        {plan && plan.total > 0 ? (
-          <section className="dash-card dash-plan-card" aria-label="Plan">
-            <header className="dash-panel-head"><div><span className="dash-eyebrow">.cortex/plan.md</span><h2>Plan</h2></div><button type="button" className="dash-input-link" onClick={() => setPlanOpen(true)} title="Open the full plan">{plan.done} of {plan.total} done · open</button></header>
-            <span className="dash-plan-bar" role="progressbar" aria-label="Plan progress" aria-valuemin={0} aria-valuemax={plan.total} aria-valuenow={plan.done}><span style={{ width: `${(plan.done / plan.total) * 100}%` }} /></span>
-            <ul className="dash-plan-list">
-              {planRows(planText).filter((r) => !r.done).slice(0, 3).map((r, i) => (
-                <li key={`${i}-${r.text}`} className={i === 0 ? "is-current" : ""}><i aria-hidden="true" /><span className="truncate" title={r.text}>{plain(r.text, 160) || r.text}</span></li>
-              ))}
-            </ul>
-          </section>
-        ) : (
-          <section className="dash-card dash-tips" aria-label="Tips">
-            <header className="dash-panel-head"><div><h2>Tips</h2></div><Sparkles size={15} /></header>
-            <p>{tip}</p>
-          </section>
-        )}
-        </div>}
+        <RuntimeBar telemetry={telemetry} extras={bottomExtras} open={runtimeOpen} onOpen={() => setRuntimeOpen(true)} bottomOpen={bottomOpen} onToggleBottom={toggleBottom} />
+        {bottomOpen && <SessionPanels disk={runtimeDisk} diskReason={telemetry?.system.disk.reason ?? null} errorsToday={system.errorsToday} tokens={tokens} tokenDay={tokenDay}
+          workerName={workerName} plan={plan} planText={planText} onOpenPlan={() => setPlanOpen(true)} now={now} />}
       </footer>
 
       {runtimeOpen && <RuntimeDetails telemetry={telemetry} onClose={() => setRuntimeOpen(false)} />}

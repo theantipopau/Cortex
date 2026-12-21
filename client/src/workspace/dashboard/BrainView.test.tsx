@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CortexActivityInfo } from "../cortexActivity";
 import type { EngineInfo, Job, WorkerInfo } from "../api";
-import { BrainView, armLabel, jobTentacles, taperPath } from "./BrainView";
+import { BrainView, armLabel, lastJobLabels, jobTentacles, taperPath } from "./BrainView";
 import { buildBrain } from "./model";
 
 const NOW = Date.parse("2026-11-03T12:00:00Z");
@@ -227,6 +227,29 @@ describe("arms, pulses and labels (Orbit)", () => {
     const m = buildBrain({ workers, jobs, snaps: {}, eng, cortex, now: NOW });
     return render(<BrainView model={m} core={core} now={NOW} jobs={jobs} onStartJob={noop} onTerminal={noop} onOpenJob={noop} />);
   };
+
+  it("with nothing running, an arm shows its agent's last job and result; a running job anywhere hides them", () => {
+    const old = run("a", "Fix the login bug", NOW - 9_000_000, { state: "done", endedAt: NOW - 3 * 3_600_000 });
+    const failed = run("b", "Port the tests", NOW - 7_300_000, { state: "error", endedAt: NOW - 2 * 3_600_000 });
+    expect(lastJobLabels([old], "codex", NOW)).toMatchObject({ bad: false, tries: ["Done · Fix the login bug · 3h", "Done · Fix the login… · 3h", "Done · 3h"] });
+    expect(lastJobLabels([old, failed], "codex", NOW)).toMatchObject({ bad: true });
+    expect(lastJobLabels([old], "groq", NOW)).toBeNull();
+    expect(draw([old]).container.querySelector(".brain-arm-label.is-last")?.textContent).toMatch(/^Done/);
+    expect(lastJobLabels([old, run("c", "x", NOW)], "codex", NOW)).toBeNull();
+  });
+
+  it("the Legend closes on Escape and on a press outside it", () => {
+    const v = draw([]);
+    const btn = screen.getByRole("button", { name: "Legend" });
+    const legend = () => screen.queryByRole("dialog", { name: "Status legend" });
+    fireEvent.click(btn);
+    expect(legend()).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(legend()).not.toBeInTheDocument();
+    fireEvent.click(btn);
+    fireEvent.mouseDown(v.container.querySelector(".brain-canvas-wrap")!);
+    expect(legend()).not.toBeInTheDocument();
+  });
 
   it("armLabel: one job is its task and running time; long tasks are cut on a word", () => {
     expect(armLabel([run("a", "Fix the login bug", NOW - 3 * 60_000)], NOW)).toBe("Fix the login bug · 3m");

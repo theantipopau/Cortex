@@ -11,9 +11,9 @@ const workers = [{ id: "claude-sonnet", label: "Claude Sonnet" }, { id: "freebuf
 describe("reports", () => {
   it("names the fixed model of Claude workers instead of Unavailable", () => {
     const rows = modelRows({ jobs: [job("a", "claude-sonnet"), job("b", "freebuff", { model: "DeepSeek V4.1 Flash" })], workers, now, range: "24h" });
-    expect(rows.map((r) => r.model).sort()).toEqual(["DeepSeek V4.1 Flash", "Sonnet 5.5"]);
+    expect(rows.map((r) => r.model).sort()).toEqual(["DeepSeek V4.1 Flash", "Sonnet"]);
     render(<ModelComparison jobs={[job("a", "claude-sonnet")]} workers={workers} now={now} />);
-    expect(screen.getByRole("table")).toHaveTextContent("Sonnet 5.5");
+    expect(screen.getByRole("table")).toHaveTextContent("Sonnet");
   });
 
   it("collapses workers with no jobs into one idle line", () => {

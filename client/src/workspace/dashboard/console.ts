@@ -58,3 +58,8 @@ export function consoleStatusWord(label: string, state: string): "READY" | "DELE
 
 /** Bottom drawer is a small-window behaviour, separate from the splitter width. */
 export const isConsoleDrawer = (viewportWidth: number) => viewportWidth < 1280;
+
+// 3.2.2: the Health, Token usage and Plan row stays closed until it is opened by hand, then stays as it was left.
+const BOTTOM_KEY = "cortex.dashboard.bottomOpen";
+export const readBottomPinned = (): boolean => { try { return localStorage.getItem(BOTTOM_KEY) === "1"; } catch { return false; } };
+export const saveBottomPinned = (open: boolean) => { try { localStorage.setItem(BOTTOM_KEY, open ? "1" : "0"); } catch { /* storage unavailable */ } };

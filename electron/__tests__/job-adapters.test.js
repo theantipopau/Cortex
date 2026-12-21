@@ -83,7 +83,7 @@ test('claude adapter emits text lines via onLine and returns the final result te
   const lines = [];
   const r = await ad['claude-sonnet'].run({ task: 't', mode: 'read', cwd: '/p', signal: sig(), onLine: (l) => lines.push(l) });
   assert.deepStrictEqual(lines, ['ok']);
-  assert.deepStrictEqual(r, { result: 'ok', usage: { inputTokens: 0, outputTokens: 0, costUsd: 0.004 } });
+  assert.deepStrictEqual(r, { result: 'ok', usage: { inputTokens: 0, outputTokens: 0, costUsd: 0.004 }, model: 'claude-haiku-5-5' });
 });
 
 test('antigravity adapter args and parsing', async () => {
@@ -1176,4 +1176,11 @@ test('cortex-remote runs on Opus when Cortex is on Fable: headless Fable can bil
   const ad = createAdapters({ spawn: f.spawn, resolve: (c) => c, env: HOST, platform: 'linux', remote: { prompt: 'P', getMcpConfig: () => null, getSession: () => null, setSession() {}, getEngine: () => 'claude-fable' } });
   await ad['cortex-remote'].run({ task: 't', cwd: '/p', signal: sig(), onLine() {} });
   assert.strictEqual(f.calls[0].args[f.calls[0].args.indexOf('--model') + 1], 'opus');
+});
+
+test('a Claude job reports the model that answered', async () => {
+  const ev = (o) => JSON.stringify(o);
+  const stdout = `${ev({ type: 'assistant', message: { model: 'claude-sonnet-5-6', content: [{ type: 'text', text: 'ok' }] } })}\n${ev({ type: 'assistant', message: { model: '<synthetic>', content: [] } })}\n${ev({ type: 'result', result: 'ok' })}\n`;
+  const r = await mk({ stdout }).ad['claude-sonnet'].run({ task: 't', mode: 'read', cwd: '/p', signal: sig(), onLine() {} });
+  assert.strictEqual(r.model, 'claude-sonnet-5-6');
 });

@@ -681,7 +681,7 @@ test('a hard Opus limit moves Cortex to Copilot, and it comes back once the 5-ho
   t.e.onSnapshot(at(claudeUse(4, 55), t.clock.t));
   assert.strictEqual(t.e.info().engine, 'claude');
   assert.strictEqual(t.e.info().lastSwitch.why, 'Claude window reset');
-  assert.ok(t.notes.some((n) => /back on Opus 5.5/.test(n.message)));
+  assert.ok(t.notes.some((n) => /back on Opus/.test(n.message)));
 });
 
 test('Cortex on Copilot moves on to Freebuff at 85% of the month, never to Codex first', () => {
@@ -903,7 +903,7 @@ test('Fable: runs on --model fable, steps down to Opus at half the week, and is 
   assert.strictEqual(t.e.info().suggest, null);
   t.e.onSnapshot(at(week(51), t.clock.t));
   assert.deepStrictEqual(t.restarts, ['claude-fable', 'claude']);
-  assert.match(t.notes[0].message, /Fable 5\.2 has used its share of the week: Cortex switched to Opus 5\.5/);
+  assert.match(t.notes[0].message, /Fable has used its share of the week: Cortex switched to Opus\./);
   t.clock.t += 120000;
   t.e.onSnapshot(at(week(5), t.clock.t));
   assert.deepStrictEqual(t.restarts, ['claude-fable', 'claude'], 'a new week does not bring Fable back by itself');

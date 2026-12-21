@@ -163,6 +163,7 @@ function createCortexEngine({ store, restart, send, notify = async () => {}, wri
     && !!lastScreen && lastScreen.busy !== true && lastScreen.idle !== true;
   let wakeBlockedTold = false;
   let contextTokens = null;
+  let sessionModel = null; // the model id Claude Code recorded for the Cortex session
   let contextFloor = null; // first reading after the last compaction (cortex-context readCortexFloor)
   let lineSeq = 0; // 3.1.6: unique chat line ids, even two in the same millisecond
   const typedLines = new Set(); // chat line ids already typed into the CLI (bounded)
@@ -235,6 +236,8 @@ function createCortexEngine({ store, restart, send, notify = async () => {}, wri
     cliUpdate,
     compact,
     opusMeter,
+    // A reading from before an engine switch names the other family: leave it out.
+    ...(sessionModel && CLAUDE_MODEL[engine] && sessionModel.includes(CLAUDE_MODEL[engine]) ? { sessionModel } : {}),
     subagents,
     sessionPct,
     limitHit: textHit,
@@ -781,7 +784,7 @@ function createCortexEngine({ store, restart, send, notify = async () => {}, wri
     // A null reading (no call since the newest compaction yet) keeps the last floor: it is mostly fixed overhead.
     setContextFloor(n) { if (Number.isFinite(n)) contextFloor = n; },
     setContextTokens(n) { const next = Number.isFinite(n) ? n : null; if (next !== contextTokens) { contextTokens = next; emit(); } maybeCompact(); },
-    setOpusMeter(m) { const subs = m && Array.isArray(m.subagents) ? m.subagents : []; if (JSON.stringify(subs) !== JSON.stringify(subagents)) { subagents = subs; emit(); } const next = m && Number.isFinite(m.calls) ? { calls: m.calls, cacheRead: m.cacheRead || 0 } : null; if (JSON.stringify(next) !== JSON.stringify(opusMeter)) { opusMeter = next; emit(); } },
+    setOpusMeter(m) { const seen = (m && m.model) || null; if (seen !== sessionModel) { sessionModel = seen; emit(); } const subs = m && Array.isArray(m.subagents) ? m.subagents : []; if (JSON.stringify(subs) !== JSON.stringify(subagents)) { subagents = subs; emit(); } const next = m && Number.isFinite(m.calls) ? { calls: m.calls, cacheRead: m.cacheRead || 0 } : null; if (JSON.stringify(next) !== JSON.stringify(opusMeter)) { opusMeter = next; emit(); } },
     freshSession,
     setCompact(v) { compact = v === true; persist(); emit(); return info(); },
     // A line for Cortex that is not a job result, delivered like one. False when wake is off.

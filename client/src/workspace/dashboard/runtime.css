@@ -20,7 +20,7 @@
 .dash .dash-statusbar-chevron { transition: transform var(--dur-fast) var(--ease-out); }
 .dash .dash-statusbar-chevron.is-open { transform: rotate(180deg); }
 
-.runtime-drawer { width: min(840px, 96vw); overflow-y: auto; scrollbar-width: thin; background: #0b161a; }
+.runtime-drawer { width: min(840px, 96vw); overflow-y: auto; }
 .runtime-drawer .dash-drawer-head { align-items: flex-start; }
 .runtime-drawer .dash-drawer-head p { margin: 4px 0 0; }
 .runtime-drawer .dash-drawer-head .dash-icon-btn { margin-left: auto; }

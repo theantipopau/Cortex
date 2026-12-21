@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { X } from "lucide-react";
 import type { TelemetryMetric, TelemetrySnapshot } from "../api";
 
@@ -43,7 +44,8 @@ function metricTitle(metric?: TelemetryMetric | null): string | undefined {
 
 interface RuntimeBarProps {
   telemetry: TelemetrySnapshot | null;
-  activeJobs: number;
+  /** What the collapsed session panels would say, e.g. "Plan 3/9"; empty while they are open. */
+  extras?: { label: string; value: string; warn?: boolean }[];
   open: boolean;
   onOpen: () => void;
   bottomOpen: boolean;
@@ -51,7 +53,7 @@ interface RuntimeBarProps {
 }
 
 /** The compact bar is intentionally one line: the details live in Runtime. */
-export function RuntimeBar({ telemetry, activeJobs, open, onOpen, bottomOpen, onToggleBottom }: RuntimeBarProps) {
+export function RuntimeBar({ telemetry, extras = [], open, onOpen, bottomOpen, onToggleBottom }: RuntimeBarProps) {
   const cpu = telemetry?.system.cpu;
   const memory = telemetry?.system.memory;
   const gpu = telemetry?.gpu;
@@ -71,8 +73,12 @@ export function RuntimeBar({ telemetry, activeJobs, open, onOpen, bottomOpen, on
         <span className="dash-statusbar-item" title={metricTitle(gpu?.utilization)}>GPU <strong>{pct(valueOf(gpu?.utilization), 0)}</strong></span>
         <span className="dash-statusbar-sep" aria-hidden="true">|</span>
         <span className="dash-statusbar-item" title={reasonOf(gpu?.dedicatedUsed) || reasonOf(gpu?.dedicatedTotal) || undefined}>VRAM <strong>{vram}</strong></span>
-        <span className="dash-statusbar-sep" aria-hidden="true">|</span>
-        <span className="dash-statusbar-item">Jobs <strong>{activeJobs}</strong></span>
+        {extras.map((x) => (
+          <Fragment key={x.label}>
+            <span className="dash-statusbar-sep" aria-hidden="true">|</span>
+            <span className="dash-statusbar-item">{x.label} <strong className={x.warn ? "dash-warn-text" : undefined}>{x.value}</strong></span>
+          </Fragment>
+        ))}
       </button>
       <button type="button" className="dash-statusbar-toggle" aria-label={bottomOpen ? "Collapse session panels" : "Expand session panels"} aria-expanded={bottomOpen} title={bottomOpen ? "Collapse session panels" : "Expand session panels"} onClick={onToggleBottom}>
         <svg className={`dash-statusbar-chevron${bottomOpen ? " is-open" : ""}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>

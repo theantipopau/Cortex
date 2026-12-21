@@ -3,9 +3,10 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 
-const NEWEST_FILES = 12;
-const HEAD_BYTES = 16384;
+const { createSessionFinder } = require('./cortex-session');
+
 const TAIL_BYTES = 262144;
+const finder = createSessionFinder();
 
 async function readRange(file, start, length) {
   const h = await fs.open(file, 'r');
@@ -15,24 +16,11 @@ async function readRange(file, start, length) {
   } finally { await h.close(); }
 }
 
-async function cortexSessionFile(projectRoot, home) {
-  const dir = path.join(home, '.claude', 'projects', String(projectRoot).replace(/[^A-Za-z0-9]/g, '-'));
-  let names;
-  try { names = (await fs.readdir(dir)).filter((n) => n.endsWith('.jsonl')); } catch { return null; }
-  const files = await Promise.all(names.map(async (n) => {
-    const file = path.join(dir, n);
-    try { const s = await fs.stat(file); return { file, size: s.size, at: s.mtimeMs }; } catch { return null; }
-  }));
-  const newest = files.filter(Boolean).sort((a, b) => b.at - a.at).slice(0, NEWEST_FILES);
-  for (const f of newest) {
-    if (isCortexHead(await readRange(f.file, 0, HEAD_BYTES))) return f;
-  }
-  return null;
+/** The newest Cortex session of a project, or null. A brand-new one has the name but no entrypoint yet. */
+function cortexSessionFile(projectRoot, home) {
+  const hit = finder.transcripts(home, projectRoot).find(({ f, size }) => ['cortex', 'named'].includes(finder.kindOf(f, size)));
+  return hit ? { file: hit.f, size: hit.size } : null;
 }
-
-// The Cortex pane is the interactive CLI started with the name Cortex. A Claude Desktop (or worker) session
-// in the same folder can carry the same title, so its entrypoint rules it out (3.2.1).
-const isCortexHead = (head) => head.includes('"agentName":"Cortex"') && !/"entrypoint":"(?!cli")[a-z-]+"/.test(head);
 
 const usageTotal = (line) => {
   const u = JSON.parse(line).message.usage;
@@ -44,12 +32,16 @@ const usageTotal = (line) => {
  * share the folder, so the Cortex session is found by the name the pane is started with.
  */
 async function readCortexContext(projectRoot, { home = os.homedir() } = {}) {
-  const f = await cortexSessionFile(projectRoot, home);
+  const f = cortexSessionFile(projectRoot, home);
   if (!f) return null;
-  const lines = (await readRange(f.file, Math.max(0, f.size - TAIL_BYTES), Math.min(f.size, TAIL_BYTES))).split('\n');
-  for (let i = lines.length - 1; i >= 0; i--) {
-    if (!lines[i].includes('"usage"')) continue;
-    try { return usageTotal(lines[i]); } catch { /* a line cut by the tail read, or another shape */ }
+  // One line can pass 256 KB, so a tail without a usage line is read again, longer.
+  for (const tail of [TAIL_BYTES, FLOOR_TAIL_BYTES]) {
+    const lines = (await readRange(f.file, Math.max(0, f.size - tail), Math.min(f.size, tail))).split('\n');
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (!lines[i].includes('"usage"')) continue;
+      try { return usageTotal(lines[i]); } catch { /* a line cut by the tail read, or another shape */ }
+    }
+    if (f.size <= tail) break;
   }
   return null;
 }
@@ -63,7 +55,7 @@ const FLOOR_TAIL_BYTES = 4 * 1024 * 1024;
  * lowest the reading can go. Null before any compaction or before the first call after it.
  */
 async function readCortexFloor(projectRoot, { home = os.homedir() } = {}) {
-  const f = await cortexSessionFile(projectRoot, home);
+  const f = cortexSessionFile(projectRoot, home);
   if (!f) return null;
   const lines = (await readRange(f.file, Math.max(0, f.size - FLOOR_TAIL_BYTES), Math.min(f.size, FLOOR_TAIL_BYTES))).split('\n');
   let at = -1;
@@ -114,21 +106,12 @@ function createCortexMeter({ home = os.homedir() } = {}) {
   const seen = new Set();
   let calls = 0;
   let cacheRead = 0;
-  async function findFile(projectRoot) {
-    const dir = path.join(home, '.claude', 'projects', String(projectRoot).replace(/[^A-Za-z0-9]/g, '-'));
-    let names;
-    try { names = (await fs.readdir(dir)).filter((n) => n.endsWith('.jsonl')); } catch { return null; }
-    const files = (await Promise.all(names.map(async (n) => {
-      const f = path.join(dir, n);
-      try { const s = await fs.stat(f); return { f, at: s.mtimeMs }; } catch { return null; }
-    }))).filter(Boolean).sort((a, b) => b.at - a.at).slice(0, NEWEST_FILES);
-    for (const x of files) if (isCortexHead(await readRange(x.f, 0, HEAD_BYTES))) return x.f;
-    return null;
-  }
+  let model = null; // the model that answered last, as Claude Code records it
   async function read(projectRoot) {
-    const f = await findFile(projectRoot);
-    if (!f) return null;
-    if (f !== file) { file = f; offset = 0; carry = ''; seen.clear(); calls = 0; cacheRead = 0; }
+    const session = cortexSessionFile(projectRoot, home);
+    if (!session) return null;
+    const f = session.file;
+    if (f !== file) { file = f; offset = 0; carry = ''; seen.clear(); calls = 0; cacheRead = 0; model = null; }
     const size = (await fs.stat(f)).size;
     if (size > offset) {
       const text = carry + await readRange(f, offset, size - offset);
@@ -143,12 +126,13 @@ function createCortexMeter({ home = os.homedir() } = {}) {
           const u = e.message && e.message.usage;
           if (e.type !== 'assistant' || !u || !id || seen.has(id)) continue;
           seen.add(id);
+          if (typeof e.message.model === 'string' && /^claude-/.test(e.message.model)) model = e.message.model;
           calls += 1;
           cacheRead += u.cache_read_input_tokens || 0;
         } catch { /* a partial or foreign line */ }
       }
     }
-    return { calls, cacheRead, subagents: await readSubagents(f) };
+    return { calls, cacheRead, subagents: await readSubagents(f), ...(model ? { model } : {}) };
   }
   return { read };
 }

@@ -48,8 +48,8 @@ describe("Chat header", () => {
     expect(onFind).toHaveBeenCalled();
   });
 
-  it("measures against 150k when the compaction point is unknown", () => {
+  it("measures against the engine's 100k default when the compaction point is unknown", () => {
     render(<ChatHeader {...props} compactAt={undefined} tokens={75000} />);
-    expect(screen.getByText("75k of 150k")).toBeInTheDocument();
+    expect(screen.getByText("75k of 100k")).toBeInTheDocument();
   });
 });

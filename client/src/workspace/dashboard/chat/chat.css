@@ -89,3 +89,8 @@ mark.chat-find-hit.is-current { background: var(--dash-warn); color: var(--dash-
 .chat-input .chat-skills-btn { width: auto; height: auto; display: inline-flex; flex: none; padding: 2px 8px; border: 1px solid var(--dash-line); border-radius: 6px; background: transparent; color: var(--dash-dim); font: 11px var(--dash-sans); cursor: pointer; }
 .chat-input .chat-skills-btn:hover:not(:disabled) { color: var(--dash-text); border-color: var(--dash-brand); }
 .chat-input .chat-skills-btn:disabled { opacity: .4; cursor: default; }
+
+/* 3.2.2: earlier messages load on request, and the bare "/" list has group headings. */
+.chat-earlier { align-self: center; margin: 2px auto 8px; padding: 4px 12px; border: 1px solid var(--dash-line); border-radius: 999px; background: transparent; color: var(--dash-dim); font-size: 12px; cursor: pointer; }
+.chat-earlier:hover { color: var(--dash-text); border-color: var(--dash-brand); }
+.chat-picker .chat-picker-group, .chat-picker .chat-picker-group:hover { padding: 9px 8px 3px; background: none; color: var(--dash-dim); font-size: 11px; font-weight: 600; cursor: default; }

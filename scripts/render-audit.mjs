@@ -19,10 +19,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const overlay = path.resolve(__dirname, '..');
 const client = path.join(overlay, 'client');
 const outDir = path.join(overlay, '..', 'docs', 'audit');
-const reportPath = path.join(outDir, 'render-audit.json');
+// RENDER_AUDIT_SHARD=1/3 audits a third of the states, so three runs (own port each) can go side by side.
+const [SHARD, SHARDS] = (process.env.RENDER_AUDIT_SHARD || '1/1').split('/').map(Number);
+const reportPath = path.join(outDir, SHARDS > 1 ? `render-audit.${SHARD}.json` : 'render-audit.json');
 const PORT = Number(process.env.RENDER_AUDIT_PORT) || 5199; // override when a dev server already holds 5199
 const URL = `http://127.0.0.1:${PORT}/screenshot.html`;
-const STATES = ['idle', 'two-jobs', 'exhausted', 'freebuff', 'blender', 'reduced', 'reports', 'settings', 'tasks', 'tasks-review', 'tasks-jobs', 'attention-one', 'attention-many', 'attention-long', 'attention-truth'];
+const STATES = ['idle', 'two-jobs', 'exhausted', 'freebuff', 'blender', 'reduced', 'reports', 'settings', 'tasks', 'tasks-review', 'tasks-jobs', 'attention-one', 'attention-many', 'attention-long', 'attention-truth'].filter((_, i) => i % SHARDS === SHARD - 1);
 const SIZES = [[1166, 1291], [1366, 768], [1920, 1080], [2560, 1392]];
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -416,7 +418,7 @@ async function auditPage(win, state, width, height) {
     } : { width: 0, height: 0 };
     const barEl = document.querySelector('.dash-statusbar-main');
     const barItems = [...document.querySelectorAll('.dash-statusbar-item')].map((el) => textOf(el));
-    const expectedBar = ['CPU', 'RAM', 'GPU', 'VRAM', 'Jobs'];
+    const expectedBar = ['CPU', 'RAM', 'GPU', 'VRAM', 'Disk'];
     const missingBarItems = barEl ? expectedBar.reduce((n, label, i) => n + ((barItems[i] || '').startsWith(label) ? 0 : 1), 0) : expectedBar.length;
     const runtimeElements = elements.filter((e) => e.category.startsWith('runtime'));
     const drawerEl = document.querySelector('.runtime-drawer');
@@ -547,7 +549,7 @@ async function run() {
       } finally { win.destroy(); }
     }
   }
-  for (const [width, height] of [[1366, 768], [2560, 1392]]) {
+  for (const [width, height] of SHARD === 1 ? [[1366, 768], [2560, 1392]] : []) {
     const state = 'runtime-open';
     const win = new BrowserWindow({ width, height, useContentSize: true, enableLargerThanScreen: true, show: false, frame: false, webPreferences: { backgroundThrottling: false } });
     win.setContentSize(width, height);

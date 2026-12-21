@@ -130,3 +130,42 @@ test('chunked read matches one-shot, including a line straddling a chunk boundar
     assert.deepEqual(b.data.sessions, a.data.sessions);
   } finally { one.stop(); small.stop(); fs.rmSync(root, { recursive: true, force: true }); }
 });
+
+// 3.2.2: every launch re-read all transcripts (6.7 GB, 15 s on the author's machine).
+test('a restart continues from the saved offsets and reads only new bytes', async () => {
+  const root = copyFix();
+  const cacheFile = path.join(root, '..', `${path.basename(root)}-cache.json`);
+  const a = await run(root, { cacheFile });
+  const before = a.emitted.at(-1).data;
+  await a.stop();
+  const f = path.join(root, 'proj-a', 's-normal.jsonl');
+  const size = fs.statSync(f).size;
+  fs.appendFileSync(f, JSON.stringify({ type: 'assistant', message: { id: 'm88', content: [], usage: { input_tokens: 1, output_tokens: 1 } } }) + '\n');
+  const orig = fs.promises.open;
+  const opened = [];
+  let b;
+  try {
+    fs.promises.open = async function (...x) {
+      const fh = await orig.apply(this, x);
+      const r = fh.read.bind(fh);
+      fh.read = (buf, off, len, pos) => { opened.push([path.basename(String(x[0])), pos]); return r(buf, off, len, pos); };
+      return fh;
+    };
+    b = await run(root, { cacheFile });
+  } finally { fs.promises.open = orig; }
+  const after = b.emitted.at(-1).data;
+  await b.stop();
+  assert.deepEqual(opened.filter(([n]) => n !== 's-trunc.jsonl'), [['s-normal.jsonl', size]]);
+  const by = (d) => Object.fromEntries(d.sessions.map((x) => [x.id, x]));
+  assert.equal(by(after)['s-normal'].tokens, 22);
+  assert.deepEqual({ ...by(after), 's-normal': 0 }, { ...by(before), 's-normal': 0 });
+  assert.ok(!fs.readFileSync(cacheFile, 'utf8').includes('SECRET'));
+  // A file that shrank, or a damaged cache, is read again from the start.
+  fs.writeFileSync(f, JSON.stringify({ type: 'assistant', message: { id: 'z', content: [], usage: { input_tokens: 3, output_tokens: 0 } } }) + '\n');
+  const c = await run(root, { cacheFile }); await c.stop();
+  assert.equal(by(c.emitted.at(-1).data)['s-normal'].tokens, 3);
+  fs.writeFileSync(cacheFile, '{broken');
+  const d = await run(root, { cacheFile }); await d.stop();
+  assert.equal(d.emitted.at(-1).data.sessions.length, 4);
+  fs.rmSync(root, { recursive: true, force: true }); fs.rmSync(cacheFile, { force: true });
+});

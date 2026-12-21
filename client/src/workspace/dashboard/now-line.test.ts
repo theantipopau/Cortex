@@ -29,7 +29,7 @@ describe("nowLine", () => {
   });
   it("names running jobs with worker and model, and the run", () => {
     const l = nowLine({ ...base, run: { goal: "Fix bots", remainingMs: 40 * 60000 }, jobs: [{ id: "a", worker: "claude-sonnet", state: "running", startedAt: now - 3 * 60000 } as Job, { id: "b", worker: "freebuff", model: "DeepSeek V4.1 Flash", state: "queued", startedAt: now } as Job] });
-    expect(l.text).toBe("Running 2 jobs: Claude Sonnet (Sonnet 5.5) 3 min, Freebuff (DeepSeek V4.1 Flash) queued. Autopilot: Fix bots, 40 min left.");
+    expect(l.text).toBe("Running 2 jobs: Claude Sonnet 3 min, Freebuff (DeepSeek V4.1 Flash) queued. Autopilot: Fix bots, 40 min left.");
     const dup = nowLine({ ...base, run: { goal: "Autopilot: Fix bots", remainingMs: 40 * 60000 } });
     expect(dup.text).toContain("Autopilot: Fix bots, 40 min left.");
     expect(dup.text).not.toContain("Autopilot: Autopilot");

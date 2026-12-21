@@ -49,12 +49,13 @@ export interface PhoneInfo { enabled: boolean; running: boolean; host: string; p
 export interface VoiceInfo { sttUrl: string; speak: boolean; voiceName: string; neural?: boolean; neuralVoice?: string; jarvis?: boolean; engine: "local" | "groq" | null; packDir?: string; packName?: string | null; packError?: string | null }
 export interface CortexCard { title: string; text: string; image: string | null; thumb: string | null; at: number }
 export interface EvidenceImage { rel: string; at: number; thumb: string | null; kind?: "image" | "gif" | "video" }
-export type ChatMessage =
+export type ChatMessage = { /** stable within one session */ id?: number } & (
   | { role: "user" | "cortex"; text: string; at: number | null }
   | { role: "app"; text: string; at: number | null; kind?: "compact"; summary?: string }
-  | { role: "tool"; name: string; label: string; result: string | null; error: boolean; at: number | null; input?: ToolInput };
+  | { role: "tool"; name: string; label: string; result: string | null; error: boolean; at: number | null; input?: ToolInput });
 /** 3.1.6 chat v2: a tool call's input, trimmed for the chat (12-line diffs, the command, the path). */
 export interface ToolInput { path?: string; old?: string[]; oldMore?: number; new?: string[]; newMore?: number; content?: string[]; contentMore?: number; command?: string }
+export interface ChatSkill { name: string; description?: string; source?: string }
 export interface ChatSession { file: string; startedAt: number | null; lastAt: number; firstLine: string }
 export interface NetHost { name: string; host: string; role: "gateway" | "lan" | "internet" | "other" }
 export interface NetState { at: number; hosts: (NetHost & { ms: number | null; history: (number | null)[] })[]; uplinkDown: string | null }
@@ -206,7 +207,7 @@ export interface DelegateAttempt {
 export interface CliStatus {
   id: string; installed: string | null; latest: string | null; updatable: boolean; updateAvailable: boolean;
   /** where the install came from: winget, npm, native, or null when not found */
-  source?: string | null; path?: string | null; note?: string | null; launcher?: string | null;
+  source?: string | null; path?: string | null; note?: string | null; /** claude only: too old for the current models */ modelNote?: string; launcher?: string | null;
   /** agy only: whether its model list still contains a Claude model */
   antigravityClaude?: boolean;
 }
@@ -223,7 +224,7 @@ export interface UpdateInstallResult { ok: boolean; error?: string; version?: st
 
 export type CortexEngine = "claude-fable" | "claude" | "claude-sonnet" | "codex" | "copilot" | "freebuff";
 /** resting: workers are running and the pane is quiet, so Cortex is asleep between job reports. */
-export interface EngineInfo { engine: CortexEngine; auto: boolean; suggest: CortexEngine | null; wake?: boolean; resting?: boolean; jobs?: number; startup?: "idle" | "starting" | "initialising" | "uncertain" | "retrying" | "blocked" | "ready" | "error"; startupUnconfirmed?: boolean; startupEvidence?: "confirmation" | "idle-prompt" | null; startupDetail?: string | null; startupAccepted?: boolean; startupUncertain?: boolean; startupSubmissionEvidence?: "accepted-message" | "busy-turn" | "conversation-message" | "composer-cleared" | null; wakeQueued?: number; wakeWaitingMs?: number; wakeStalled?: boolean; wakeState?: "idle" | "submitting" | "waiting" | "stalled"; wakeAttempts?: number; wakeNeedsInterrupt?: boolean; wakeBlocked?: boolean; contextTokens?: number | null; compactAt?: number; cortexDown?: boolean; cliUpdate?: string | null; compact?: boolean; opusMeter?: { calls: number; cacheRead: number } | null; subagents?: { id: string; type: string; description: string; finished: boolean; at: number }[]; sessionPct?: number | null; lastSwitch?: { from: string; to: string; why: string; at: number } | null }
+export interface EngineInfo { engine: CortexEngine; auto: boolean; suggest: CortexEngine | null; wake?: boolean; resting?: boolean; jobs?: number; startup?: "idle" | "starting" | "initialising" | "uncertain" | "retrying" | "blocked" | "ready" | "error"; startupUnconfirmed?: boolean; startupEvidence?: "confirmation" | "idle-prompt" | null; startupDetail?: string | null; startupAccepted?: boolean; startupUncertain?: boolean; startupSubmissionEvidence?: "accepted-message" | "busy-turn" | "conversation-message" | "composer-cleared" | null; wakeQueued?: number; wakeWaitingMs?: number; wakeStalled?: boolean; wakeState?: "idle" | "submitting" | "waiting" | "stalled"; wakeAttempts?: number; wakeNeedsInterrupt?: boolean; wakeBlocked?: boolean; contextTokens?: number | null; compactAt?: number; cortexDown?: boolean; cliUpdate?: string | null; compact?: boolean; /** The exact Claude model the session's transcript names, once known. */ sessionModel?: string; opusMeter?: { calls: number; cacheRead: number } | null; subagents?: { id: string; type: string; description: string; finished: boolean; at: number }[]; sessionPct?: number | null; lastSwitch?: { from: string; to: string; why: string; at: number } | null }
 export interface CortexTraceInfo { enabled: boolean; dir: string; file: string | null; error?: string | null }
 export interface AllowedCommandEntry { command: string; file: string | null; resolves: boolean }
 export interface AllowedCommandsInfo {
@@ -372,9 +373,10 @@ export interface OverlayApi {
   evidenceRuns?(): Promise<EvidenceRun[] | ErrorResult>;
   cortexDocRead?(name: "CORTEX.md" | "plan.md" | "summary.md"): Promise<string | null>;
   cardsList?(): Promise<CortexCard[]>;
-  chatRead?(): Promise<{ file: string | null; at?: number; messages: ChatMessage[]; error?: string } | null>;
+  /** With `since` (the last `rev`) and `patch: true` back, `messages` holds only new and changed ones, to merge by id. */
+  chatRead?(opts?: { limit: number; since?: string | null }): Promise<{ file: string | null; at?: number; messages: ChatMessage[]; error?: string; rev?: string | null; patch?: boolean; more?: boolean } | null>;
   chatSend?(text: string): Promise<{ sent?: boolean; id?: string; error?: string }>;
-  chatSkills?(): Promise<{ name: string; description?: string }[]>;
+  chatSkills?(): Promise<ChatSkill[]>;
   chatPasteImage?(base64: string, mime: string): Promise<{ path?: string; error?: string }>;
   /** 3.1.6 chat v2: Cortex's earlier sessions for this project, newest first (max 10), and one of them read-only. */
   chatSessions?(): Promise<ChatSession[] | null>;

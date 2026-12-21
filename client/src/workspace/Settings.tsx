@@ -575,9 +575,9 @@ export function SettingsDialog({ api, onClose, displayId = "", onDisplay, wallSc
               <div className="settings-card">
                 <label className="settings-field"><span>Engine</span>
                   <select value={engine} disabled={busy} onChange={(e) => { const next = e.target.value as CortexEngine; if (confirmEngine(next, claudeAccount)) void applyEngine(() => api.cortexSetEngine(next)); }}>
-                    <option value="claude-fable">Claude Fable 5.2 (strongest; for Max and Ultra plans)</option>
-                    <option value="claude">Claude (Opus 5.5)</option>
-                    <option value="claude-sonnet">Claude Sonnet 5.5 (cheaper)</option>
+                    <option value="claude-fable">Claude Fable (strongest; for Max and Ultra plans)</option>
+                    <option value="claude">Claude Opus</option>
+                    <option value="claude-sonnet">Claude Sonnet (cheaper)</option>
                     <option value="copilot">GitHub Copilot: Sonnet 5.5 (monthly credits)</option>
                     <option value="freebuff">Freebuff (DeepSeek V4.1 Flash, experimental)</option>
                     <option value="codex">Codex (GPT-5.6 Terra)</option>

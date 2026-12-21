@@ -26,6 +26,7 @@ const HELP_UPDATER = { claude: /\b(?:update|upgrade)\b/i, codex: /\bupdate\b/i, 
 
 const IDS = ['freebuff', 'freebuff-mcp', 'claude', 'codex', 'copilot', 'agy', 'gemini'];
 // Gemini CLI is no longer offered to personal accounts; it is listed, never updated.
+const CLAUDE_MODELS_NEED = '2.1.354';
 const SHOW_ONLY = new Set(['gemini']);
 const WORKER_CLI = {
   freebuff: ['freebuff', 'freebuff-mcp'],
@@ -206,6 +207,8 @@ function createCliUpdates({
       entry.latest = latest;
       entry.updatable = helpOk;
       if (id === 'claude' && entry.source === 'winget') entry.note = 'WinGet install';
+      // The opus and sonnet aliases resolve inside the CLI: an older one runs the previous models without saying so.
+      if (id === 'claude' && installed && compareVersions(installed, CLAUDE_MODELS_NEED) < 0) entry.modelNote = `Claude Code ${CLAUDE_MODELS_NEED} or later is needed for Opus 5.6 and Sonnet 5.6; this PC has ${installed}, so Cortex runs the previous versions.`;
       if (id === 'copilot' && entry.source === 'winget') entry.note = 'WinGet install';
     }
 
